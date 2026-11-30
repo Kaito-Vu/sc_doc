@@ -24,6 +24,7 @@ export const Feature = {
   BASES: 'bases',
   STATISTICS: 'statistics',
   DETAIL_INFO_PANEL: 'detail:info-panel',
+  BASE_TIMELINE: 'bases:timeline',
   INTEGRATIONS: 'integrations',
   INTEGRATIONS_ADVANCED: 'integrations:advanced',
   OAUTH: 'oauth',

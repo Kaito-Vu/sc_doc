@@ -77,6 +77,6 @@ export class PersonalSpaceService {
   async revoke(userId: string, workspaceId: string) {
     const space = await this.spaceRepo.findPersonalSpace(userId, workspaceId);
     if (!space) throw new NotFoundException('Personal space not found');
-    await this.spaceService.deleteSpace(space.id, workspaceId);
+    await this.spaceService.permanentlyDeleteSpace(space.id, workspaceId);
   }
 }

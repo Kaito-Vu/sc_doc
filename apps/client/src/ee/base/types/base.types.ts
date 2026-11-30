@@ -18,6 +18,7 @@ export type BasePropertyType =
   | 'person'
   | 'file'
   | 'page'
+  | 'relation'
   | 'checkbox'
   | 'url'
   | 'email'
@@ -28,9 +29,9 @@ export type BasePropertyType =
   | 'formula'
   | 'longText';
 
-export type BaseViewType = 'table' | 'kanban' | 'calendar' | 'form';
+export type BaseViewType = 'table' | 'kanban' | 'calendar' | 'timeline' | 'form';
 
-export type BaseTemplate = 'kanban' | 'calendar' | 'form';
+export type BaseTemplate = 'kanban' | 'calendar' | 'timeline' | 'form';
 
 export type Choice = {
   id: string;
@@ -93,6 +94,38 @@ export type PersonTypeOptions = {
 
 export type PageTypeOptions = Record<string, never>;
 
+export type RelationTypeOptions = {
+  relationId: string;
+  targetBaseId: string;
+  direction: 'source' | 'target';
+  inversePropertyId: string | null;
+  allowMultiple: boolean;
+};
+
+export type RelationCreateTypeOptions = {
+  targetBaseId: string;
+  twoWay?: boolean;
+  inverseName?: string;
+  allowMultiple?: boolean;
+};
+
+export type RelationUpdateTypeOptions = {
+  allowMultiple?: boolean;
+  twoWay?: boolean;
+  inverseName?: string;
+};
+
+export type RelationPreviewRow = { id: string; title: string };
+
+export type RelationPreview = {
+  count: number;
+  rows: RelationPreviewRow[];
+  restricted?: true;
+  // with restricted: the related base is in the trash or deleted
+  deleted?: true;
+  permissions?: { canEdit: boolean };
+};
+
 export type TypeOptions =
   | SelectTypeOptions
   | NumberTypeOptions
@@ -103,6 +136,9 @@ export type TypeOptions =
   | EmailTypeOptions
   | PersonTypeOptions
   | PageTypeOptions
+  | RelationTypeOptions
+  | RelationCreateTypeOptions
+  | RelationUpdateTypeOptions
   | Record<string, unknown>;
 
 export type IBaseProperty = {
@@ -127,6 +163,7 @@ export type IBaseRow = {
   id: string;
   pageId: string;
   cells: Record<string, unknown>;
+  relations?: Record<string, RelationPreview>;
   position: string;
   creatorId: string | null;
   lastUpdatedById: string | null;
@@ -196,6 +233,29 @@ export type CalendarViewConfig = {
   showWeekends?: boolean;
 };
 
+export type TimelineZoom =
+  | 'hours'
+  | 'day'
+  | 'week'
+  | 'twoWeeks'
+  | 'month'
+  | 'quarter'
+  | 'year'
+  | 'fiveYears';
+
+export type TimelineViewConfig = {
+  datePropertyId?: string;
+  endPropertyId?: string;
+  zoom?: TimelineZoom;
+  showTable?: boolean;
+  tableWidth?: number;
+  tablePropertyIds?: string[];
+};
+
+export type TimelineViewConfigPatch = {
+  [K in keyof TimelineViewConfig]?: TimelineViewConfig[K] | null;
+};
+
 export type ViewConfig = {
   sorts?: ViewSortConfig[];
   filter?: FilterGroup;
@@ -209,6 +269,7 @@ export type ViewConfig = {
   choiceOrder?: string[];
   form?: FormConfig;
   calendar?: CalendarViewConfig;
+  timeline?: TimelineViewConfig;
 };
 
 export type FormFieldConfig = {
@@ -323,7 +384,9 @@ export type SubmitFormPreviewInput = {
 };
 
 export type ViewConfigPatch = {
-  [K in keyof ViewConfig]?: ViewConfig[K] | null;
+  [K in keyof Omit<ViewConfig, 'timeline'>]?: ViewConfig[K] | null;
+} & {
+  timeline?: TimelineViewConfigPatch | null;
 };
 
 export type IBaseView = {

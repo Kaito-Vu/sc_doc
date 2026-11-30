@@ -176,6 +176,14 @@ export interface BaseProperties {
   workspaceId: string;
 }
 
+export interface BaseRowLinks {
+  createdAt: Generated<Timestamp>;
+  relationId: string;
+  sourceRowId: string;
+  targetRowId: string;
+  workspaceId: string;
+}
+
 export interface BaseRows {
   cells: Generated<Json>;
   createdAt: Generated<Timestamp>;
@@ -468,6 +476,7 @@ export interface Spaces {
   creatorId: string | null;
   defaultRole: Generated<string>;
   deletedAt: Timestamp | null;
+  deletedById: string | null;
   description: string | null;
   homePageId: string | null;
   id: Generated<string>;
@@ -842,6 +851,7 @@ export interface OauthTokens {
   refreshExpiresAt: Timestamp | null;
   refreshTokenHash: string | null;
   revokedAt: Timestamp | null;
+  rotatedAt: Timestamp | null;
   scopes: Json;
   workspaceId: string;
 }
@@ -858,6 +868,7 @@ export interface DB {
   backlinks: Backlinks;
   basePendingConversions: BasePendingConversions;
   baseProperties: BaseProperties;
+  baseRowLinks: BaseRowLinks;
   baseRows: BaseRows;
   baseViewShares: BaseViewShares;
   baseViews: BaseViews;

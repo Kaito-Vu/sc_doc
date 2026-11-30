@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Popover, InputBase, Input } from "@mantine/core";
-import { IconChevronDown } from "@tabler/icons-react";
+import { IconX, IconChevronDown } from "@tabler/icons-react";
 import clsx from "clsx";
 import {
   usePersonSearch,
@@ -12,9 +12,7 @@ import {
 } from "@/ee/base/reference/reference-store";
 import { useListKeyboardNav } from "@/ee/base/hooks/use-list-keyboard-nav";
 import { CustomAvatar } from "@/components/ui/custom-avatar";
-import { PersonTag } from "@/ee/base/components/cells/person-tag";
 import cellClasses from "@/ee/base/styles/cells.module.css";
-import { useTranslation } from "react-i18next";
 
 type FilterPersonInputProps = {
   pageId: string;
@@ -43,7 +41,6 @@ export function FilterPersonInput({
   w,
   portalTarget,
 }: FilterPersonInputProps) {
-  const { t } = useTranslation();
   const ids = toIds(value);
   const selectedSet = new Set(ids);
 
@@ -62,9 +59,8 @@ export function FilterPersonInput({
     else setSearch("");
   }, [opened]);
 
-  const filtered: PersonSuggestion[] = multiple
-    ? suggestions.filter((s) => !selectedSet.has(s.id))
-    : suggestions;
+  // chosen people show as tags above, so the list leaves them out
+  const filtered: PersonSuggestion[] = suggestions.filter((s) => !selectedSet.has(s.id));
 
   const { activeIndex, setActiveIndex, handleNavKey, setOptionRef } =
     useListKeyboardNav(filtered.length, [search, opened]);
@@ -174,19 +170,35 @@ export function FilterPersonInput({
       </Popover.Target>
       <Popover.Dropdown p={0}>
         <div className={cellClasses.personTagArea}>
-          {multiple &&
-            ids.map((id) => (
-              <PersonTag
-                key={id}
-                id={id}
-                user={store.users[id]}
-                onRemove={handleRemove}
-              />
-            ))}
+          {ids.map((id) => {
+            const user = store.users[id];
+            const name = user?.name ?? id.substring(0, 8);
+            return (
+              <span key={id} className={cellClasses.personTag}>
+                <CustomAvatar
+                  avatarUrl={user?.avatarUrl ?? ""}
+                  name={name}
+                  size={18}
+                  radius="xl"
+                />
+                <span className={cellClasses.personTagName}>{name}</span>
+                <button
+                  type="button"
+                  className={cellClasses.personTagRemove}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRemove(id);
+                  }}
+                >
+                  <IconX size={10} />
+                </button>
+              </span>
+            );
+          })}
           <input
             ref={searchRef}
             className={cellClasses.personTagInput}
-            placeholder={t("Find a user...")}
+            placeholder="Find a user..."
             value={search}
             onChange={(e) => setSearch(e.currentTarget.value)}
             onKeyDown={handleKeyDown}
@@ -200,7 +212,6 @@ export function FilterPersonInput({
               ref={setOptionRef(idx)}
               className={clsx(
                 cellClasses.selectOption,
-                selectedSet.has(member.id) && cellClasses.selectOptionActive,
                 idx === activeIndex && cellClasses.selectOptionKeyboardActive,
               )}
               onMouseEnter={() => setActiveIndex(idx)}
@@ -225,7 +236,7 @@ export function FilterPersonInput({
             </div>
           ))}
           {filtered.length === 0 && (
-            <div className={cellClasses.personDropdownHint}>{t("No users found")}</div>
+            <div className={cellClasses.personDropdownHint}>No users found</div>
           )}
         </div>
       </Popover.Dropdown>

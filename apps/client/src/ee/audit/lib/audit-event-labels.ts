@@ -60,6 +60,8 @@ export const auditEventLabels: Record<string, string> = {
   "space.created": "Created space",
   "space.updated": "Updated space",
   "space.deleted": "Deleted space",
+  "space.trashed": "Trashed space",
+  "space.restored": "Restored space",
   "space.member_added": "Added space member",
   "space.member_removed": "Removed space member",
   "space.member_role_changed": "Changed space member role",

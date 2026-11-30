@@ -67,6 +67,8 @@ import {
   SharedStorage,
   IntegrationCard,
   IntegrationMention,
+  LinkCard,
+  LinkMention,
   MicrosoftFile,
   MicrosoftFolder,
   Columns,
@@ -117,13 +119,17 @@ import RecentlyUpdatedView from "@/features/editor/components/recently-updated/r
 import { PagesByLabelView } from "@/features/editor/components/pages-by-label/pages-by-label-view";
 import IntegrationCardView from "@/features/editor/components/integration-link/integration-card-view.tsx";
 import IntegrationMentionView from "@/features/editor/components/integration-link/integration-mention-view.tsx";
+import LinkCardView from "@/features/editor/components/link-preview/link-card-view.tsx";
+import LinkMentionView from "@/features/editor/components/link-preview/link-mention-view.tsx";
 import { IntegrationPasteMenuExtension } from "@/features/editor/extensions/integration-paste-menu";
+import { LinkPasteMenuExtension } from "@/features/editor/extensions/link-paste-menu";
 import { BasePasteMenuExtension } from "@/features/editor/extensions/base-paste-menu";
 import TabsView from "@/features/editor/components/tabs/tabs-view.tsx";
 import TransclusionView from "@/features/editor/components/transclusion/transclusion-view.tsx";
 import TransclusionReferenceView from "@/features/editor/components/transclusion/transclusion-reference-view.tsx";
 import { BaseEmbedView } from "@/features/editor/components/base-embed/base-embed-view.tsx";
 import { isCalendarEventDrag } from "@/ee/base/components/calendar/calendar-frame";
+import { isTimelinePress } from "@/ee/base/components/timeline/timeline-press";
 import MicrosoftFileView from "@/features/editor/components/microsoft/microsoft-file-view.tsx";
 import MicrosoftFolderView from "@/features/editor/components/microsoft/microsoft-folder-view.tsx";
 import { common, createLowlight } from "lowlight";
@@ -446,7 +452,14 @@ export const mainExtensions = [
   IntegrationMention.configure({
     view: IntegrationMentionView,
   }),
+  LinkCard.configure({
+    view: LinkCardView,
+  }),
+  LinkMention.configure({
+    view: LinkMentionView,
+  }),
   IntegrationPasteMenuExtension,
+  LinkPasteMenuExtension,
   BasePasteMenuExtension,
   MicrosoftFile.configure({
     view: MicrosoftFileView,
@@ -475,7 +488,7 @@ export const mainExtensions = [
         const nodeView = ReactNodeViewRenderer(BaseEmbedView)(props);
         const defaultStopEvent = nodeView.stopEvent?.bind(nodeView);
         nodeView.stopEvent = (event) =>
-          isCalendarEventDrag(event) || !!defaultStopEvent?.(event);
+          isCalendarEventDrag(event) || isTimelinePress(event) || !!defaultStopEvent?.(event);
         return nodeView;
       };
     },
@@ -520,6 +533,7 @@ const TEMPLATE_EXCLUDED_SLASH_ITEMS = new Set([
   "Base (Inline)",
   "Kanban",
   "Calendar",
+  "Timeline",
   "Form",
   "SharePoint file"
 ]);

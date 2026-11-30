@@ -18,7 +18,12 @@ import { v4 as uuid4, v7 as uuid7 } from 'uuid';
 import { AttachmentRepo } from '@docmost/db/repos/attachment/attachment.repo';
 import { AttachmentType, validImageExtensions } from '../attachment.constants';
 import { KyselyDB, KyselyTransaction } from '@docmost/db/types/kysely.types';
-import { Attachment, User, Workspace } from '@docmost/db/types/entity.types';
+import {
+  Attachment,
+  Space,
+  User,
+  Workspace,
+} from '@docmost/db/types/entity.types';
 import { InjectKysely } from 'nestjs-kysely';
 import { relocatePageAttachments } from '../../../ee/attachment-path/relocate-page-attachments';
 import { getUploadFilePath } from '../../../ee/attachment-path/upload-file-path';
@@ -511,33 +516,50 @@ export class AttachmentService {
     );
   }
 
-  async handleDeleteSpaceAttachments(spaceId: string) {
-    const attachments = await keepReferencedAttachments(this.db, await this.attachmentRepo.findBySpaceId(spaceId));
-    if (!attachments || attachments.length === 0) {
-      return;
+  async handleDeleteSpaceAttachments(
+    space: Pick<Space, 'id' | 'workspaceId' | 'logo'>,
+  ) {
+    const spaceId = space.id;
+    // icon rows carry no spaceId, so the lookup below misses them
+    if (space.logo && !space.logo.toLowerCase().startsWith('http')) {
+      await this.deleteRedundantFile(
+        `${getAttachmentFolderPath(AttachmentType.SpaceIcon, space.workspaceId)}/${space.logo}`,
+      );
     }
 
-    const failedDeletions = [];
-
-    await Promise.all(
-      attachments.map(async (attachment) => {
-        try {
-          await this.storageService.delete(attachment.filePath);
-          await this.attachmentRepo.deleteAttachmentById(attachment.id);
-        } catch (err) {
-          failedDeletions.push(attachment.id);
-          this.logger.log(
-            `DeleteSpaceAttachments: failed to delete attachment ${attachment.id}:`,
-            err,
-          );
-        }
-      }),
-    );
-
-    if (failedDeletions.length === attachments.length) {
-      throw new Error(
-        `Failed to delete any attachments for spaceId: ${spaceId}`,
+    try {
+      const attachments = await keepReferencedAttachments(
+        this.db,
+        await this.attachmentRepo.findBySpaceId(spaceId),
       );
+      if (!attachments || attachments.length === 0) {
+        return;
+      }
+
+      const failedDeletions = [];
+
+      await Promise.all(
+        attachments.map(async (attachment) => {
+          try {
+            await this.storageService.delete(attachment.filePath);
+            await this.attachmentRepo.deleteAttachmentById(attachment.id);
+          } catch (err) {
+            failedDeletions.push(attachment.id);
+            this.logger.log(
+              `DeleteSpaceAttachments: failed to delete attachment ${attachment.id}:`,
+              err,
+            );
+          }
+        }),
+      );
+
+      if (failedDeletions.length === attachments.length) {
+        throw new Error(
+          `Failed to delete any attachments for spaceId: ${spaceId}`,
+        );
+      }
+    } catch (err) {
+      throw err;
     }
   }
 
