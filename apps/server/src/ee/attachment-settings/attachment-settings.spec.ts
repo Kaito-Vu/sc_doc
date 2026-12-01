@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import {
   DEFAULT_ALLOWED_EXTENSIONS,
+  DEFAULT_ALLOWED_MIME_TYPES,
   DEFAULT_MAX_TOTAL_RTF_BYTES,
   DEFAULT_MAX_UPLOAD_BYTES,
   assertFileAllowed,
@@ -9,7 +10,14 @@ import {
 
 const cfg = (over: Partial<ReturnType<typeof resolveAttachmentSettings>> = {}) => ({
   ...resolveAttachmentSettings(undefined),
+  allowedMimeTypes: [],
   ...over,
+});
+
+it('default MIME types accept drawio svg', () => {
+  expect(() =>
+    assertFileAllowed(resolveAttachmentSettings(undefined), 'diagram.drawio.svg', 'image/svg+xml'),
+  ).not.toThrow();
 });
 
 describe('resolveAttachmentSettings', () => {
@@ -19,7 +27,7 @@ describe('resolveAttachmentSettings', () => {
         maxUploadBytes: 10 * 1024 * 1024,
         maxTotalRtfBytes: 100 * 1024 * 1024,
         allowedExtensions: [...DEFAULT_ALLOWED_EXTENSIONS],
-        allowedMimeTypes: [],
+        allowedMimeTypes: [...DEFAULT_ALLOWED_MIME_TYPES],
       });
     }
     expect(DEFAULT_MAX_UPLOAD_BYTES).toBe(10 * 1024 * 1024);

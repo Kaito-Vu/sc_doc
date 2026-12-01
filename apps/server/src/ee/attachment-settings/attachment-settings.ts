@@ -12,6 +12,20 @@ export const DEFAULT_ALLOWED_EXTENSIONS: readonly string[] = [
   '.zip', '.7z', '.rar',
 ];
 
+// Mirrors DEFAULT_ALLOWED_EXTENSIONS. Browsers/OSes report inconsistent types for some
+// formats (.md, .rtf, .rar...), hence the aliases and octet-stream.
+export const DEFAULT_ALLOWED_MIME_TYPES: readonly string[] = [
+  'image/*', 'audio/*', 'video/*',
+  'text/*',
+  'application/pdf', 'application/rtf', 'application/octet-stream',
+  'application/msword', 'application/vnd.ms-excel', 'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.*',
+  'application/vnd.oasis.opendocument.*',
+  'application/zip', 'application/x-zip-compressed',
+  'application/x-7z-compressed',
+  'application/vnd.rar', 'application/x-rar-compressed',
+];
+
 export interface AttachmentSettings {
   maxUploadBytes: number;
   maxTotalRtfBytes: number;
@@ -42,7 +56,10 @@ export function resolveAttachmentSettings(
     allowedExtensions: Array.isArray(raw.allowedExtensions)
       ? strings(raw.allowedExtensions).map(normalizeExtension)
       : [...DEFAULT_ALLOWED_EXTENSIONS],
-    allowedMimeTypes: strings(raw.allowedMimeTypes).map((m) => m.trim().toLowerCase()),
+    // absent => defaults; a saved [] means "skip the MIME check"
+    allowedMimeTypes: Array.isArray(raw.allowedMimeTypes)
+      ? strings(raw.allowedMimeTypes).map((m) => m.trim().toLowerCase())
+      : [...DEFAULT_ALLOWED_MIME_TYPES],
   };
 }
 
@@ -63,7 +80,7 @@ export function assertFileAllowed(
   if (cfg.allowedMimeTypes.length > 0) {
     const mime = (mimeType ?? '').split(';')[0].trim().toLowerCase();
     const ok = cfg.allowedMimeTypes.some((m) =>
-      m.endsWith('/*') ? mime.startsWith(m.slice(0, -1)) : mime === m,
+      m.endsWith('*') ? mime.startsWith(m.slice(0, -1)) : mime === m,
     );
     if (!ok) reject();
   }
