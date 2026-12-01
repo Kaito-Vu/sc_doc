@@ -1,13 +1,11 @@
 import { Badge, Table } from "@mantine/core";
-import { useTranslation } from "react-i18next";
 import { useLicenseInfo } from "@/ee/licence/queries/license-query.ts";
-import { isLicenseExpired } from "@/ee/licence/license.utils.ts";
+import { getEditionName, isLicenseExpired } from "@/ee/licence/license.utils.ts";
 import { useAtom } from "jotai";
 import { workspaceAtom } from "@/features/user/atoms/current-user-atom.ts";
 import { formatLocalized, useDateFnsLocale } from "@/lib/date-locale.ts";
 
 export default function LicenseDetails() {
-  const { t } = useTranslation();
   const { data: license, isError } = useLicenseInfo();
   const [workspace] = useAtom(workspaceAtom);
   const locale = useDateFnsLocale();
@@ -28,62 +26,64 @@ export default function LicenseDetails() {
         withTableBorder
       >
         <Table.Caption>
-          {t("Contact sales@docmost.com for support and enquiries.")}
+          Renew or manage your license at{" "}
+          <a
+            href="https://customers.docmost.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            customers.docmost.com
+          </a>
+          , or contact <a href="mailto:sales@docmost.com">sales@docmost.com</a>.
         </Table.Caption>
         <Table.Tbody>
           <Table.Tr>
-            <Table.Th w={160}>{t("Edition")}</Table.Th>
+            <Table.Th w={160}>Edition</Table.Th>
             <Table.Td>
-              {license.licenseType === "business"
-                ? t("Business")
-                : t("Enterprise")}{" "}
-              {license.trial && <Badge color="green">{t("Trial")}</Badge>}
+              {getEditionName(license.licenseType)}{" "}
+              {license.trial && <Badge color="green">Trial</Badge>}
             </Table.Td>
           </Table.Tr>
 
           <Table.Tr>
-            <Table.Th>{t("Licensed to")}</Table.Th>
+            <Table.Th>Licensed to</Table.Th>
             <Table.Td>{license.customerName}</Table.Td>
           </Table.Tr>
 
           <Table.Tr>
-            <Table.Th>{t("Seat count")}</Table.Th>
+            <Table.Th>Seat count</Table.Th>
             <Table.Td>
-              {license.seatCount} (
-              {t("{{memberCount}} used", {
-                memberCount: workspace?.memberCount,
-              })}
-              )
+              {license.seatCount} ({workspace?.memberCount} used)
             </Table.Td>
           </Table.Tr>
 
           <Table.Tr>
-            <Table.Th>{t("Issued at")}</Table.Th>
+            <Table.Th>Issued at</Table.Th>
             <Table.Td>
               {formatLocalized(license.issuedAt, "dd MMMM, yyyy", "PPP", locale)}
             </Table.Td>
           </Table.Tr>
 
           <Table.Tr>
-            <Table.Th>{t("Expires at")}</Table.Th>
+            <Table.Th>Expires at</Table.Th>
             <Table.Td>
               {formatLocalized(license.expiresAt, "dd MMMM, yyyy", "PPP", locale)}
             </Table.Td>
           </Table.Tr>
           <Table.Tr>
-            <Table.Th>{t("License ID")}</Table.Th>
+            <Table.Th>License ID</Table.Th>
             <Table.Td>{license.id}</Table.Td>
           </Table.Tr>
           <Table.Tr>
-            <Table.Th>{t("Status")}</Table.Th>
+            <Table.Th>Status</Table.Th>
             <Table.Td>
               {isLicenseExpired(license) ? (
                 <Badge color="red" variant="light">
-                  {t("Expired")}
+                  Expired
                 </Badge>
               ) : (
                 <Badge color="blue" variant="light">
-                  {t("Valid")}
+                  Valid
                 </Badge>
               )}
             </Table.Td>

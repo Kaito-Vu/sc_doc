@@ -14,11 +14,23 @@ import { notifications } from "@mantine/notifications";
 import { useTranslation } from "react-i18next";
 import { notifyError } from "../../lib/notify-error";
 
-export function useLicenseInfo(): UseQueryResult<ILicenseInfo, Error> {
+export function useLicenseInfo(options?: {
+  enabled?: boolean;
+  retryOnMount?: boolean;
+}): UseQueryResult<ILicenseInfo, Error> {
   return useQuery({
     queryKey: ["license"],
     queryFn: () => getLicenseInfo(),
     staleTime: 5 * 60 * 1000,
+    enabled: options?.enabled ?? true,
+    retryOnMount: options?.retryOnMount ?? true,
+    retry: (failureCount, error) => {
+      const status = (error as { response?: { status?: number } }).response
+        ?.status;
+      const isClientError =
+        typeof status === "number" && status >= 400 && status < 500;
+      return failureCount < 1 && !isClientError;
+    },
   });
 }
 
@@ -46,7 +58,7 @@ export function useRemoveLicenseMutation() {
   return useMutation({
     mutationFn: () => removeLicense(),
     onSuccess: () => {
-      queryClient.refetchQueries({ queryKey: ["license"] });
+      queryClient.resetQueries({ queryKey: ["license"] });
       queryClient.refetchQueries({ queryKey: ["currentUser"] });
       queryClient.refetchQueries({ queryKey: ["entitlements"] });
     },
