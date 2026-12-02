@@ -14,7 +14,7 @@ export function PageSubpagesSection({ pageId }: { pageId: string }) {
   const { spaceSlug } = useParams();
   const [collapsed, setCollapsed] = useState(false);
   const expandedBranches = useRef(new Set<() => Promise<unknown>>()).current;
-  const { subpages } = useSubpages(pageId, "default");
+  const { subpages } = useSubpages({ pageId }, "default");
 
   if (!subpages.length) return null;
 
