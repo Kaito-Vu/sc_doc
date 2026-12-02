@@ -29,7 +29,10 @@ import { searchSpotlight } from "@/features/search/constants.ts";
 import { platformModifierKey } from "@/lib";
 import { shouldAutofocusTitle } from "@/ee/editor/restore-focus/should-autofocus-title";
 import { usePageEditMode } from "@/ee/page-verification/hooks/use-page-edit-mode";
-import { splitTitleIntoPage } from "@/features/editor/title-editor.utils";
+import {
+  focusPageEditorStart,
+  splitTitleIntoPage,
+} from "@/features/editor/title-editor.utils";
 
 export interface TitleEditorProps {
   pageId: string;
@@ -207,7 +210,7 @@ export function TitleEditor({
       key === "ArrowDown" || (key === "ArrowRight" && !$head.nodeAfter);
 
     if (shouldFocusEditor) {
-      pageEditor.commands.focus("start");
+      focusPageEditorStart(pageEditor);
     }
   }
 

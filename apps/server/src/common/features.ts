@@ -34,6 +34,7 @@ export const Feature = {
   STATISTICS: 'statistics',
   ANNOUNCEMENTS: 'announcements',
   BASE_TIMELINE: 'bases:timeline',
+  ACCESS_OVERVIEW: 'access:overview',
 } as const;
 
 export type FeatureKey = (typeof Feature)[keyof typeof Feature];

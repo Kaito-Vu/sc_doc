@@ -13,6 +13,12 @@ export class LicenseCheckService {
     return true;
   }
 
+  getHardSeatLimit(_licenseKey: string): number | null {
+    return null;
+  }
+
+  async refreshSeatUsage(_licenseKey: string): Promise<void> {}
+
   getFeatures(_licenseKey: string): string[] {
     return ALL_EE_FEATURES;
   }
