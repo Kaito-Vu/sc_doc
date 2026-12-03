@@ -3,11 +3,10 @@
 #
 # For servers without internet access:
 #   1. On a dev machine:  docker build --platform linux/amd64 -t sc_doc:latest .
-#                         docker compose build gateway db gotenberg markitdown drawio seaweedfs   (patched images -> sc_doc-gateway, sc_doc-db, sc_doc-gotenberg, sc_doc-drawio, sc_doc-seaweedfs)
-#                         docker save sc_doc:latest sc_doc-gateway:latest sc_doc-db:latest sc_doc-gotenberg:latest sc_doc-markitdown:latest sc_doc-drawio:latest sc_doc-seaweedfs:latest pgsty/silo:RELEASE.2026-11-12T00-00-00Z | gzip > sc_doc.tar.gz
+#                         docker compose build gateway db gotenberg markitdown drawio seaweedfs redis   (patched images -> sc_doc-gateway, sc_doc-db, sc_doc-gotenberg, sc_doc-drawio, sc_doc-seaweedfs, sc_doc-redis)
+#                         docker save sc_doc:latest sc_doc-gateway:latest sc_doc-db:latest sc_doc-gotenberg:latest sc_doc-markitdown:latest sc_doc-drawio:latest sc_doc-seaweedfs:latest sc_doc-redis:latest pgsty/silo:RELEASE.2026-11-12T00-00-00Z prom/prometheus:v3.5.0 grafana/grafana:12.1.0 | gzip > sc_doc.tar.gz
 #   2. On the server:     gunzip -c sc_doc.tar.gz | docker load
 #   3. Start:             docker compose -f docker-compose.run.yml up -d
-# Third-party images (redis) must be loaded the same way.
 #
 # All secrets and tunables live in `.env` (git-ignored), NOT in this file.
 # Bootstrap once with:
@@ -160,7 +159,7 @@ services:
       start_period: 30s
 
   redis:
-    image: redis:8
+    image: sc_doc-redis:latest
     command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
     restart: unless-stopped
     volumes:
@@ -274,7 +273,47 @@ services:
         mcli admin policy attach local readwrite --user '${SEAWEEDFS_ACCESS_KEY}' || true
     logging: *default-logging
 
+  # Metrics: Prometheus scrapes, Grafana visualises. Loopback only — expose
+  # Grafana through the TLS proxy if remote access is needed.
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    pull_policy: never
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-15d}
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+
 volumes:
   docmost:
   db_data:
   redis_data:
+  prometheus_data:
+  grafana_data:

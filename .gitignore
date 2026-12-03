@@ -51,4 +51,10 @@ samples/
 
 # Local tooling: code-intelligence index, personal Claude settings
 .gitnexus
+.codegraph/
+.superpowers/
 .claude/settings.local.json
+
+# Profiling output (fast-anything)
+.fast/cpuprof/
+*.cpuprofile

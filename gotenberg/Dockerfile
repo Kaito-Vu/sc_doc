@@ -12,9 +12,9 @@ ARG PDFCPU_VERSION=v0.15.0
 ARG PDFTK_VERSION=v3.3.3
 ARG COMMONS_LANG3_VERSION=3.18.0
 # Bump only the vulnerable modules; everything else stays as pinned upstream.
-ARG BUMP="golang.org/x/crypto@latest golang.org/x/image@latest golang.org/x/text@latest golang.org/x/net@latest golang.org/x/sys@latest"
+ARG BUMP="golang.org/x/crypto@latest golang.org/x/image@latest golang.org/x/text@latest golang.org/x/net@latest golang.org/x/sys@latest github.com/andybalholm/brotli@latest github.com/labstack/echo/v4@latest github.com/klauspost/compress@latest github.com/go-jose/go-jose/v4@latest go.opentelemetry.io/otel@latest go.opentelemetry.io/otel/sdk@latest go.opentelemetry.io/otel/sdk/log@latest github.com/gobwas/ws@latest"
 # Change the value to bust the apt cache layers and pick up new Debian fixes.
-ARG APT_SNAPSHOT=""
+ARG APT_SNAPSHOT="2026-12-02"
 
 # ----------------------------------------------
 # Source + Go build stage

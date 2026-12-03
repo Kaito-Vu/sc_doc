@@ -7,6 +7,8 @@
 .claude
 .codegraph
 .gitnexus
+.superpowers
+.fast
 **/.nx
 
 # --- Docker / CI metadata (not needed inside the image) --------------------
@@ -14,6 +16,18 @@ Dockerfile
 Dockerfile.*
 docker-compose*.yml
 /*.md
+
+# --- Sidecar services: built from their own context, not the app image ------
+/db
+/drawio
+/gateway
+/gotenberg
+/markitdown
+/monitoring
+/posthog
+/redis
+/seaweedfs
+/scripts
 
 # --- Docs & samples --------------------------------------------------------
 docs
