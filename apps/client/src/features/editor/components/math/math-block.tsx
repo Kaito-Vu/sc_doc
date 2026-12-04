@@ -1,6 +1,5 @@
 import "katex/dist/katex.min.css";
-import katex from "katex";
-import "katex/contrib/mhchem";
+import { loadKatex } from "@/ee/editor/katex-lazy";
 import { useEffect, useRef, useState } from "react";
 import { NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { ActionIcon, Flex, Popover, Stack, Textarea } from "@mantine/core";
@@ -25,16 +24,18 @@ export default function MathBlockView(props: NodeViewProps) {
     katexString: string,
     container: HTMLDivElement | null,
   ) => {
-    try {
-      katex.render(katexString, container!, {
-        displayMode: true,
-        strict: false,
-      });
-      setError(null);
-    } catch (e) {
-      //console.error(e.message);
-      setError(e.message);
-    }
+    loadKatex().then((katex) => {
+      try {
+        katex.render(katexString, container!, {
+          displayMode: true,
+          strict: false,
+        });
+        setError(null);
+      } catch (e) {
+        //console.error(e.message);
+        setError(e.message);
+      }
+    });
   };
 
   useEffect(() => {

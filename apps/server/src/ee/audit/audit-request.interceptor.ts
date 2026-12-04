@@ -23,14 +23,76 @@ const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 // POST is also used for read-only endpoints in this API. These paths never
 // represent a user action, so the generic fallback must not record them.
-// Mutating routes that share a segment (e.g. /members/add) always emit a
-// dedicated domain event, which suppresses this fallback anyway.
+// Only the LAST segment of the normalized path is matched, so e.g.
+// /pages/history/restore is still audited.
 const READ_ONLY_PATH =
-  /\/(info|list|query|search|preview|stats|statistics|facets|detail|check|validate|retention|health|available|connections|unfurl|recent|trash|backlinks|breadcrumbs|transclusion|lookup|references|ids|members|invites|entitlements|providers|status|payload|count|permissions|verifications|tree|directory|page-info|for-page|for-space|lock-info|permission-info|verification-info|expand|token|me|version|public|created-by-user|history)(\/|$)/i;
+  /\/(info|list|query|search|preview|stats|statistics|facets|detail|check|validate|retention|health|available|connections|unfurl|recent|trash|backlinks|breadcrumbs|transclusion|lookup|references|ids|members|invites|entitlements|providers|status|payload|count|permissions|verifications|tree|directory|page-info|for-page|for-space|lock-info|permission-info|verification-info|expand|token|me|version|public|created-by-user|history)$/i;
 
 // Exact collection endpoints whose "read" meaning would otherwise be
 // swallowed by the slash-suffixed action routes (/rows/create, ...).
 const READ_ONLY_EXACT = /\/(rows|ids)$/i;
+
+// Routes the generic patterns above miss that only read data, poll, or touch
+// the caller's own UI state (bookmarks, watch, read markers).
+// Entry format: '<METHOD> <exact path>' — METHOD is upper-case or '*' for any
+// method; path is lower-case, without query string or trailing slash.
+// e.g. 'POST /api/x' skips only POST, so 'DELETE /api/x' is still audited.
+const NO_AUDIT_ROUTES = new Set([
+  // bare @Post() list endpoints
+  'POST /api/favorites',
+  'POST /api/sessions',
+  'POST /api/ai/chats',
+  'POST /api/announcements',
+  'POST /api/api-keys',
+  'POST /api/bases',
+  'POST /api/oauth/grants',
+  'POST /api/scim-tokens',
+  'POST /api/templates',
+  'POST /api/file-tasks',
+  // reads / polling
+  'POST /api/announcements/visible',
+  'POST /api/attachments/diagram-draft',
+  'POST /api/attachments/diagram-history',
+  'POST /api/auth/collab-token',
+  'POST /api/auth/verify-token',
+  'POST /api/bases/views',
+  'POST /api/billing/plans',
+  'POST /api/integrations/installed',
+  'POST /api/labels/pages',
+  'POST /api/labels/query-pages',
+  'POST /api/mfa/validate-access',
+  'POST /api/notifications/unread-count',
+  'POST /api/pages/attachments',
+  'POST /api/pages/backlinks-count',
+  'POST /api/pages/import-ea/active',
+  'POST /api/pages/labels',
+  'POST /api/pages/recently-updated',
+  'POST /api/pages/review-payload',
+  'POST /api/pages/sidebar-pages',
+  'POST /api/pages/watch-status',
+  'POST /api/pdf-export/render',
+  'POST /api/personal-space/usage',
+  'POST /api/presence/online',
+  'POST /api/spaces/watch-status',
+  'POST /api/spaces/watched-ids',
+  'POST /api/sso/member-providers',
+  'POST /api/sso/my-account',
+  'POST /api/unsplash/photos',
+  'POST /api/users/profile-extras',
+  'POST /api/users/recent-pages',
+  'POST /api/users/resolve-handle',
+  'POST /api/users/spaces',
+  'POST /api/workspace/check-hostname',
+  // caller's own UI state
+  'POST /api/favorites/add',
+  'POST /api/favorites/remove',
+  'POST /api/notifications/mark-read',
+  'POST /api/notifications/mark-all-read',
+  'POST /api/pages/watch',
+  'POST /api/pages/unwatch',
+  'POST /api/spaces/watch',
+  'POST /api/spaces/unwatch',
+]);
 
 const SKIPPED_PREFIXES = [
   '/api/audit',
@@ -98,6 +160,20 @@ const RESOURCE_HINTS: [RegExp, AuditResourceType][] = [
   [/\/(license|licence)(\/|$)/i, AuditResource.LICENSE as AuditResourceType],
 ];
 
+/** Drop query, collapse `//`, strip trailing `/` so matching can't be dodged. */
+export function normalizeAuditPath(url: string): string {
+  const p = url.split('?')[0].replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  return p || '/';
+}
+
+export function isNoAuditRoute(method: string, path: string): boolean {
+  const normalized = path.toLowerCase();
+  return (
+    NO_AUDIT_ROUTES.has(`${method.toUpperCase()} ${normalized}`) ||
+    NO_AUDIT_ROUTES.has(`* ${normalized}`)
+  );
+}
+
 function sanitize(value: unknown, depth = 0): unknown {
   if (value === null || value === undefined) return value;
   if (depth > 4) return '[truncated]';
@@ -154,16 +230,15 @@ export class AuditRequestInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request = context.switchToHttp().getRequest();
     const method = String(request.method ?? '').toUpperCase();
-    const path = String(request.url ?? '').split('?')[0];
+    const path = normalizeAuditPath(String(request.url ?? ''));
 
     if (!MUTATING_METHODS.has(method)) return next.handle();
     if (SKIPPED_PREFIXES.some((prefix) => path.startsWith(prefix))) {
       return next.handle();
     }
+    if (isNoAuditRoute(method, path)) return next.handle();
     if (READ_ONLY_PATH.test(path)) return next.handle();
     if (READ_ONLY_EXACT.test(path)) return next.handle();
-    // Collection/info routes mounted as POST often end with a slash.
-    if (path.endsWith('/')) return next.handle();
 
     this.applyActorType(request);
 

@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import pino, { type DestinationStream, type TransportTargetOptions } from 'pino';
+import { pushLog } from './log-buffer';
 
 // Env (all optional):
 //   LOG_TO_FILE=true|false   write logs to rotating files too (default true)
@@ -54,7 +55,7 @@ export function buildLogStream(
 ): DestinationStream {
   const targets = buildLogTargets(level, isProduction);
   try {
-    return pino.transport({ targets });
+    return tapIntoBuffer(pino.transport({ targets }));
   } catch (err) {
     // A target could not be loaded (e.g. pino-roll not installed). Keep the
     // server up with the console target only, and say loudly why.
@@ -63,6 +64,16 @@ export function buildLogStream(
         'Install it with `pnpm --filter ./apps/server add pino-roll` or set LOG_TO_FILE=false.',
       err,
     );
-    return pino.transport({ targets: targets.slice(0, 1) });
+    return tapIntoBuffer(pino.transport({ targets: targets.slice(0, 1) }));
   }
+}
+
+// Copy every serialized log line into the in-memory buffer for the System log page.
+function tapIntoBuffer(stream: DestinationStream): DestinationStream {
+  const write = stream.write.bind(stream);
+  stream.write = (chunk: string) => {
+    pushLog(chunk);
+    return write(chunk);
+  };
+  return stream;
 }

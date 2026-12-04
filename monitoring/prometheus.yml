@@ -2,7 +2,65 @@ global:
   scrape_interval: 15s
 
 scrape_configs:
+  # Application (NestJS /api/metrics: HTTP latency + Node runtime)
   - job_name: docmost
     metrics_path: /api/metrics
+    # If METRICS_TOKEN is set in .env, uncomment and paste the same value:
+    # authorization: { credentials: "<METRICS_TOKEN>" }
+    static_configs: [{ targets: ["docmost:3000"] }]
+
+  # Host server: CPU, RAM, disk, network
+  - job_name: node
+    static_configs: [{ targets: ["node-exporter:9100"] }]
+
+  # Docker containers: CPU, RAM, network, restarts
+  - job_name: cadvisor
+    static_configs: [{ targets: ["cadvisor:8080"] }]
+
+  - job_name: postgres
+    static_configs: [{ targets: ["postgres-exporter:9187"] }]
+
+  - job_name: redis
+    static_configs: [{ targets: ["redis-exporter:9121"] }]
+
+  - job_name: silo
+    metrics_path: /minio/v2/metrics/cluster
+    static_configs: [{ targets: ["silo:9000"] }]
+
+  # Gotenberg (PDF/PNG rendering)
+  - job_name: gotenberg
+    metrics_path: /prometheus/metrics
+    static_configs: [{ targets: ["gotenberg:3000"] }]
+
+  # Network / service reachability (HTTP probes through blackbox)
+  - job_name: probe-http
+    metrics_path: /probe
+    params: { module: [http_2xx] }
     static_configs:
-      - targets: ["docmost:3000"]
+      - targets:
+          - http://docmost:3000/api/health
+          - http://gateway/
+          - http://gotenberg:3000/health
+          - http://markitdown:8000/health
+          - http://drawio:8080/
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  # TCP reachability of data stores
+  - job_name: probe-tcp
+    metrics_path: /probe
+    params: { module: [tcp_connect] }
+    static_configs:
+      - targets: ["db:5432", "redis:6379", "silo:9000"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115

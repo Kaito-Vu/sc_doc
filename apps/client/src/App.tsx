@@ -82,6 +82,7 @@ const WorkspaceApiKeys = lazyWithPrefetch(
 const AiSettings = lazyWithPrefetch(() => import("@/ee/ai/pages/ai-settings.tsx"));
 const BasePage = lazyWithPrefetch(() => import("@/ee/base/pages/base-page.tsx"));
 const AuditLogs = lazyWithPrefetch(() => import("@/ee/audit/pages/audit-logs.tsx"));
+const SystemLogs = lazyWithPrefetch(() => import("@/ee/logging/pages/system-logs.tsx"));
 const WorkspaceStatistics = lazyWithPrefetch(
   () => import("@/ee/statistics/pages/workspace-statistics.tsx"),
 );
@@ -289,6 +290,7 @@ export default function App() {
               element={<Navigate to="/settings/audit/siem" replace />}
             />
             <Route path={"statistics"} element={<WorkspaceStatistics />} />
+            <Route path={"system-logs"} element={<SystemLogs />} />
             <Route path={"verifications"} element={<VerifiedPages />} />
             <Route path={"plugins"} element={<PluginsPage />} />
             <Route path={"integrations"} element={<Integrations />} />

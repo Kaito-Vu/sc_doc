@@ -15,7 +15,7 @@ export function useMemberAccessSummaryQuery(userId: string, enabled: boolean) {
     queryKey: ["access-overview", "member", userId, "summary"],
     queryFn: () => getMemberAccessSummary(userId),
     enabled,
-    staleTime: 0,
+    staleTime: 30_000,
     refetchOnMount: true,
   });
 }
@@ -38,7 +38,7 @@ export function useMemberAccessSpacesQuery(
     getNextPageParam: (lastPage) =>
       lastPage.meta.hasNextPage ? lastPage.meta.nextCursor : undefined,
     enabled,
-    staleTime: 0,
+    staleTime: 30_000,
     refetchOnMount: true,
   });
 }
@@ -61,7 +61,7 @@ export function useMemberAccessGroupsQuery(
     getNextPageParam: (lastPage) =>
       lastPage.meta.hasNextPage ? lastPage.meta.nextCursor : undefined,
     enabled,
-    staleTime: 0,
+    staleTime: 30_000,
     refetchOnMount: true,
   });
 }
@@ -71,7 +71,7 @@ export function useGroupAccessSummaryQuery(groupId: string, enabled: boolean) {
     queryKey: ["access-overview", "group", groupId, "summary"],
     queryFn: () => getGroupAccessSummary(groupId),
     enabled,
-    staleTime: 0,
+    staleTime: 30_000,
     refetchOnMount: true,
   });
 }
@@ -94,7 +94,7 @@ export function useGroupAccessSpacesQuery(
     getNextPageParam: (lastPage) =>
       lastPage.meta.hasNextPage ? lastPage.meta.nextCursor : undefined,
     enabled,
-    staleTime: 0,
+    staleTime: 30_000,
     refetchOnMount: true,
   });
 }
@@ -116,7 +116,7 @@ export function useGroupAccessMembersQuery(
     getNextPageParam: (lastPage) =>
       lastPage.meta.hasNextPage ? lastPage.meta.nextCursor : undefined,
     enabled,
-    staleTime: 0,
+    staleTime: 30_000,
     refetchOnMount: true,
   });
 }

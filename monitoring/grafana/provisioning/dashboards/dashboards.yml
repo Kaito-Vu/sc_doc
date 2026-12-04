@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: sc_doc
+    folder: SC Doc
+    type: file
+    options: { path: /var/lib/grafana-dashboards }

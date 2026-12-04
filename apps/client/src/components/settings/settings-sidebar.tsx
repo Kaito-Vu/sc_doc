@@ -21,6 +21,7 @@ import {
   IconSpeakerphone,
   IconPaperclip,
   IconMail,
+  IconTerminal2,
 } from "@tabler/icons-react";
 import { Link, useLocation } from "react-router-dom";
 import classes from "./settings.module.css";
@@ -193,6 +194,7 @@ const groupedData: DataGroup[] = [
         icon: IconKey,
         path: "/settings/license",
       },
+      { label: "System logs", icon: IconTerminal2, path: "/settings/system-logs", role: "owner" },
     ],
   },
 ];

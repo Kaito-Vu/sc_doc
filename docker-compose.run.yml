@@ -3,8 +3,9 @@
 #
 # For servers without internet access:
 #   1. On a dev machine:  docker build --platform linux/amd64 -t sc_doc:latest .
-#                         docker compose build gateway db gotenberg markitdown drawio seaweedfs redis   (patched images -> sc_doc-gateway, sc_doc-db, sc_doc-gotenberg, sc_doc-drawio, sc_doc-seaweedfs, sc_doc-redis)
-#                         docker save sc_doc:latest sc_doc-gateway:latest sc_doc-db:latest sc_doc-gotenberg:latest sc_doc-markitdown:latest sc_doc-drawio:latest sc_doc-seaweedfs:latest sc_doc-redis:latest pgsty/silo:RELEASE.2026-11-12T00-00-00Z prom/prometheus:v3.5.0 grafana/grafana:12.1.0 | gzip > sc_doc.tar.gz
+#                         docker compose build gateway db gotenberg markitdown drawio redis   (-> sc_doc-gateway, -db, -gotenberg, -markitdown, -drawio, -redis)
+#                         docker compose -f docker-compose.run.yml pull   (or `config --images` to list exact tags)
+#                         docker save sc_doc:latest sc_doc-gateway:latest sc_doc-db:latest sc_doc-gotenberg:latest sc_doc-markitdown:latest sc_doc-drawio:latest sc_doc-redis:latest pgsty/silo:RELEASE.2026-11-12T00-00-00Z prom/prometheus:v3.5.0 grafana/grafana:12.1.0 prom/node-exporter:v1.13.1-distroless gcr.io/cadvisor/cadvisor:v0.55.1 prometheuscommunity/postgres-exporter:v0.21.1 oliver006/redis_exporter:v1.99.0-alpine prom/blackbox-exporter:v0.29.1-distroless | gzip > sc_doc.tar.gz
 #   2. On the server:     gunzip -c sc_doc.tar.gz | docker load
 #   3. Start:             docker compose -f docker-compose.run.yml up -d
 #
@@ -29,9 +30,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      seaweedfs:
+      silo:
         condition: service_healthy
-      seaweedfs-init:
+      silo-init:
         condition: service_completed_successfully
       gotenberg:
         condition: service_healthy
@@ -44,7 +45,7 @@ services:
       DATABASE_URL: "postgresql://${POSTGRES_USER:-docmost}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-docmost}"
       REDIS_URL: redis://redis:6379
       STORAGE_DRIVER: ${STORAGE_DRIVER:-s3}
-      AWS_S3_ENDPOINT: ${AWS_S3_ENDPOINT:-http://seaweedfs:8333}
+      AWS_S3_ENDPOINT: ${AWS_S3_ENDPOINT:-http://silo:9000}
       AWS_S3_BUCKET: ${AWS_S3_BUCKET:-docmost}
       AWS_S3_REGION: ${AWS_S3_REGION:-us-east-1}
       AWS_S3_FORCE_PATH_STYLE: "${AWS_S3_FORCE_PATH_STYLE:-true}"
@@ -72,11 +73,26 @@ services:
       POSTHOG_HOST: ${POSTHOG_HOST:-}
       POSTHOG_KEY: ${POSTHOG_KEY:-}
       TZ: ${TZ:-Asia/Ho_Chi_Minh}
+      # App log files (rotating, daily + size) -> bind-mounted to ./logs on the host.
+      # The container runs as uid 1000: create the dir first with
+      #   mkdir -p logs && sudo chown 1000:1000 logs
+      LOG_TO_FILE: "${LOG_TO_FILE:-true}"
+      LOG_DIR: /app/logs
+      LOG_FILE_MAX_SIZE: ${LOG_FILE_MAX_SIZE:-20m}
+      LOG_FILE_MAX_FILES: ${LOG_FILE_MAX_FILES:-300}
+      LOG_HTTP: "${LOG_HTTP:-false}"
+      DATABASE_MAX_POOL: ${DATABASE_MAX_POOL:-30}
+      # If set, /api/metrics requires "Authorization: Bearer <token>" (Prometheus needs bearer_token).
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
     restart: unless-stopped
+    mem_limit: ${DOCMOST_MEM_LIMIT:-2g}
+    pids_limit: ${DOCMOST_PIDS_LIMIT:-512}
+    cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
     volumes:
       - ./data/docmost:/app/data/storage
+      - ./logs:/app/logs
     logging: *default-logging
     healthcheck:
       test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
@@ -89,6 +105,8 @@ services:
     image: sc_doc-markitdown:latest
     restart: unless-stopped
     # Internal only: PDF -> Markdown for PDF import.
+    mem_limit: ${MARKITDOWN_MEM_LIMIT:-1g}
+    pids_limit: ${MARKITDOWN_PIDS_LIMIT:-256}
     logging: *default-logging
     security_opt:
       - no-new-privileges:true
@@ -104,6 +122,8 @@ services:
     restart: unless-stopped
     # Internal only: renders draw.io SVG to PNG for DOCX export.
     command: ["gotenberg", "--api-timeout=60s"]
+    mem_limit: ${GOTENBERG_MEM_LIMIT:-2g}
+    pids_limit: ${GOTENBERG_PIDS_LIMIT:-512}
     logging: *default-logging
     security_opt:
       - no-new-privileges:true
@@ -123,7 +143,8 @@ services:
       - docmost
       - drawio
     ports:
-      - "${DOCMOST_PORT:-8888}:80"
+      # Set DOCMOST_BIND=127.0.0.1 when a TLS proxy on the same host fronts the gateway.
+      - "${DOCMOST_BIND:-0.0.0.0}:${DOCMOST_PORT:-8888}:80"
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     logging: *default-logging
@@ -146,6 +167,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-docmost}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     restart: unless-stopped
+    mem_limit: ${DB_MEM_LIMIT:-2g}
+    pids_limit: ${DB_PIDS_LIMIT:-512}
     volumes:
       - ./data/db:/var/lib/postgresql
     logging: *default-logging
@@ -174,62 +197,7 @@ services:
       retries: 10
       start_period: 10s
 
-  seaweedfs:
-    image: sc_doc-seaweedfs:latest
-    restart: unless-stopped
-    entrypoint: ["sh", "-c"]
-    # Exposed to the host on loopback only, for administration. The Docmost
-    # service reaches SeaweedFS over the internal compose network.
-    ports:
-      - "127.0.0.1:${SEAWEEDFS_MASTER_PORT:-9333}:9333"
-      - "127.0.0.1:${SEAWEEDFS_S3_PORT:-8686}:8888"
-    command:
-      - |
-        mkdir -p /etc/seaweedfs
-        cat > /etc/seaweedfs/s3.json <<'EOF'
-        {
-          "identities": [
-            {
-              "name": "docmost",
-              "credentials": [
-                {
-                  "accessKey": "${SEAWEEDFS_ACCESS_KEY}",
-                  "secretKey": "${SEAWEEDFS_SECRET_KEY}"
-                }
-              ],
-              "actions": ["Read", "Write", "List", "Tagging", "Admin"]
-            }
-          ]
-        }
-        EOF
-        exec weed server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -ip=seaweedfs -master.volumeSizeLimitMB=1024 -volume.max=0
-    volumes:
-      - ./data/seaweedfs:/data
-    logging: *default-logging
-    security_opt:
-      - no-new-privileges:true
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9333/cluster/status"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 10s
-
-  seaweedfs-init:
-    image: sc_doc-seaweedfs:latest
-    restart: "no"
-    depends_on:
-      seaweedfs:
-        condition: service_healthy
-    entrypoint: ["sh", "-c"]
-    command:
-      - |
-        weed shell -master=seaweedfs:9333 -c "s3.bucket.create -name ${AWS_S3_BUCKET:-docmost}" || true
-    logging: *default-logging
-
-  # Silo (MinIO fork) — replacement for SeaweedFS. Runs side by side during the
-  # migration; Docmost keeps using SeaweedFS until AWS_S3_ENDPOINT is switched
-  # to http://silo:9000 (S3 keys are shared with SeaweedFS, see silo-init).
+  # Silo (MinIO fork) — S3 object storage for Docmost.
   silo:
     image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     restart: unless-stopped
@@ -238,6 +206,10 @@ services:
       MINIO_ROOT_USER: ${SILO_ROOT_USER:?set SILO_ROOT_USER in .env}
       MINIO_ROOT_PASSWORD: ${SILO_ROOT_PASSWORD:?set SILO_ROOT_PASSWORD in .env}
       MINIO_UPDATE: "off"
+      # WARNING: metrics are unauthenticated (public). Safe only because silo is not reachable
+      # from outside (ports are loopback-only). Hardening: `mcli admin prometheus generate` -> set
+      # MINIO_PROMETHEUS_AUTH_TYPE=jwt and add `authorization` to the silo job in monitoring/prometheus.yml.
+      MINIO_PROMETHEUS_AUTH_TYPE: public
       TZ: ${TZ:-Asia/Ho_Chi_Minh}
     # Loopback only, for administration (S3 API + web console).
     ports:
@@ -255,22 +227,28 @@ services:
       retries: 10
       start_period: 10s
 
-  # Creates the bucket and a non-root S3 user for Docmost with the SAME keys as
-  # SeaweedFS, so the cutover only changes AWS_S3_ENDPOINT. Idempotent.
+  # Creates the bucket and the non-root S3 user for Docmost. Idempotent.
   silo-init:
     image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     restart: "no"
     depends_on:
       silo:
         condition: service_healthy
+    # Secrets go via environment (not interpolated into command -> not visible in `docker inspect` Cmd).
+    environment:
+      SILO_ROOT_USER: ${SILO_ROOT_USER}
+      SILO_ROOT_PASSWORD: ${SILO_ROOT_PASSWORD}
+      S3_BUCKET: ${AWS_S3_BUCKET:-docmost}
+      S3_ACCESS_KEY: ${SEAWEEDFS_ACCESS_KEY}
+      S3_SECRET_KEY: ${SEAWEEDFS_SECRET_KEY}
     entrypoint: ["sh", "-c"]
     command:
       - |
         set -e
-        mcli alias set local http://silo:9000 '${SILO_ROOT_USER}' '${SILO_ROOT_PASSWORD}'
-        mcli mb --ignore-existing 'local/${AWS_S3_BUCKET:-docmost}'
-        mcli admin user add local '${SEAWEEDFS_ACCESS_KEY}' '${SEAWEEDFS_SECRET_KEY}'
-        mcli admin policy attach local readwrite --user '${SEAWEEDFS_ACCESS_KEY}' || true
+        mcli alias set local http://silo:9000 "$$SILO_ROOT_USER" "$$SILO_ROOT_PASSWORD"
+        mcli mb --ignore-existing "local/$$S3_BUCKET"
+        mcli admin user add local "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY"
+        mcli admin policy attach local readwrite --user "$$S3_ACCESS_KEY" || true
     logging: *default-logging
 
   # Metrics: Prometheus scrapes, Grafana visualises. Loopback only — expose
@@ -291,6 +269,73 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # --- Exporters (internal network only; scraped by Prometheus) ---
+  # Host server metrics (CPU/RAM/disk/network).
+  node-exporter:
+    image: prom/node-exporter:v1.13.1-distroless
+    pull_policy: never
+    restart: unless-stopped
+    pid: host
+    command: ["--path.rootfs=/host"]
+    volumes:
+      - /:/host:ro,rslave
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+
+  # Per-container Docker metrics.
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    pull_policy: never
+    restart: unless-stopped
+    cap_add:
+      - SYS_ADMIN
+    devices:
+      - /dev/kmsg
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /:/rootfs:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    logging: *default-logging
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER:-docmost}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-docmost}?sslmode=disable"
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.99.0-alpine
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+
+  # Network: HTTP/TCP reachability + latency probes (see monitoring/prometheus.yml).
+  blackbox:
+    image: prom/blackbox-exporter:v0.29.1-distroless
+    pull_policy: never
+    restart: unless-stopped
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes:
+      - ./monitoring/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+
   grafana:
     image: grafana/grafana:12.1.0
     pull_policy: never
@@ -306,6 +351,7 @@ services:
       - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana-dashboards:ro
       - grafana_data:/var/lib/grafana
     logging: *default-logging
     security_opt:

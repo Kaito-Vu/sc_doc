@@ -25,9 +25,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      seaweedfs:
+      silo:
         condition: service_healthy
-      seaweedfs-init:
+      silo-init:
         condition: service_completed_successfully
       gotenberg:
         condition: service_healthy
@@ -40,7 +40,7 @@ services:
       DATABASE_URL: "postgresql://${POSTGRES_USER:-docmost}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-docmost}"
       REDIS_URL: redis://redis:6379
       STORAGE_DRIVER: ${STORAGE_DRIVER:-s3}
-      AWS_S3_ENDPOINT: ${AWS_S3_ENDPOINT:-http://seaweedfs:8333}
+      AWS_S3_ENDPOINT: ${AWS_S3_ENDPOINT:-http://silo:9000}
       AWS_S3_BUCKET: ${AWS_S3_BUCKET:-docmost}
       AWS_S3_REGION: ${AWS_S3_REGION:-us-east-1}
       AWS_S3_FORCE_PATH_STYLE: "${AWS_S3_FORCE_PATH_STYLE:-true}"
@@ -62,7 +62,13 @@ services:
       POSTHOG_HOST: ${POSTHOG_HOST:-}
       POSTHOG_KEY: ${POSTHOG_KEY:-}
       TZ: ${TZ:-Asia/Ho_Chi_Minh}
+      DATABASE_MAX_POOL: ${DATABASE_MAX_POOL:-30}
+      # If set, /api/metrics requires "Authorization: Bearer <token>" (Prometheus needs bearer_token).
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
     restart: unless-stopped
+    mem_limit: ${DOCMOST_MEM_LIMIT:-2g}
+    pids_limit: ${DOCMOST_PIDS_LIMIT:-512}
+    cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
     volumes:
@@ -84,7 +90,8 @@ services:
       - docmost
       - drawio
     ports:
-      - "${DOCMOST_PORT:-8888}:80"
+      # Set DOCMOST_BIND=127.0.0.1 when a TLS proxy on the same host fronts the gateway.
+      - "${DOCMOST_BIND:-0.0.0.0}:${DOCMOST_PORT:-8888}:80"
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     logging: *default-logging
@@ -105,6 +112,8 @@ services:
     image: sc_doc-markitdown:latest
     restart: unless-stopped
     # Internal only: PDF -> Markdown for PDF import.
+    mem_limit: ${MARKITDOWN_MEM_LIMIT:-1g}
+    pids_limit: ${MARKITDOWN_PIDS_LIMIT:-256}
     logging: *default-logging
     security_opt:
       - no-new-privileges:true
@@ -121,6 +130,8 @@ services:
     restart: unless-stopped
     # Internal only: renders draw.io SVG to PNG for DOCX export.
     command: ["gotenberg", "--api-timeout=60s"]
+    mem_limit: ${GOTENBERG_MEM_LIMIT:-2g}
+    pids_limit: ${GOTENBERG_PIDS_LIMIT:-512}
     logging: *default-logging
     security_opt:
       - no-new-privileges:true
@@ -139,6 +150,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-docmost}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     restart: unless-stopped
+    mem_limit: ${DB_MEM_LIMIT:-2g}
+    pids_limit: ${DB_PIDS_LIMIT:-512}
     volumes:
       - db_data:/var/lib/postgresql
     logging: *default-logging
@@ -168,58 +181,58 @@ services:
       retries: 10
       start_period: 10s
 
-  seaweedfs:
-    build: ./seaweedfs
-    image: sc_doc-seaweedfs:latest
+  # Silo (MinIO fork) — S3 object storage for Docmost.
+  silo:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     restart: unless-stopped
-    entrypoint: ["sh", "-c"]
-    # Exposed to the host on loopback only, for administration. The Docmost
-    # service reaches SeaweedFS over the internal compose network.
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${SILO_ROOT_USER:?set SILO_ROOT_USER in .env}
+      MINIO_ROOT_PASSWORD: ${SILO_ROOT_PASSWORD:?set SILO_ROOT_PASSWORD in .env}
+      MINIO_UPDATE: "off"
+      # WARNING: metrics are unauthenticated (public). Safe only because silo is not reachable
+      # from outside (ports are loopback-only). Hardening: `mcli admin prometheus generate` -> set
+      # MINIO_PROMETHEUS_AUTH_TYPE=jwt and add `authorization` to the silo job in monitoring/prometheus.yml.
+      MINIO_PROMETHEUS_AUTH_TYPE: public
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+    # Loopback only, for administration (S3 API + web console).
     ports:
-      - "127.0.0.1:${SEAWEEDFS_MASTER_PORT:-9333}:9333"
-      - "127.0.0.1:${SEAWEEDFS_S3_PORT:-8686}:8888"
-    command:
-      - |
-        mkdir -p /etc/seaweedfs
-        cat > /etc/seaweedfs/s3.json <<'EOF'
-        {
-          "identities": [
-            {
-              "name": "docmost",
-              "credentials": [
-                {
-                  "accessKey": "${SEAWEEDFS_ACCESS_KEY}",
-                  "secretKey": "${SEAWEEDFS_SECRET_KEY}"
-                }
-              ],
-              "actions": ["Read", "Write", "List", "Tagging", "Admin"]
-            }
-          ]
-        }
-        EOF
-        exec weed server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -ip=seaweedfs -master.volumeSizeLimitMB=1024 -volume.max=0
+      - "127.0.0.1:${SILO_S3_PORT:-9000}:9000"
+      - "127.0.0.1:${SILO_CONSOLE_PORT:-9001}:9001"
     volumes:
-      - ./data/seaweedfs:/data
+      - ./data/silo:/data
     logging: *default-logging
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9333/cluster/status"]
+      test: ["CMD", "/usr/bin/silo", "healthcheck", "ready"]
       interval: 15s
       timeout: 5s
       retries: 10
       start_period: 10s
 
-  seaweedfs-init:
-    image: sc_doc-seaweedfs:latest
+  # Creates the bucket and the non-root S3 user for Docmost. Idempotent.
+  silo-init:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     restart: "no"
     depends_on:
-      seaweedfs:
+      silo:
         condition: service_healthy
+    # Secrets go via environment (not interpolated into command -> not visible in `docker inspect` Cmd).
+    environment:
+      SILO_ROOT_USER: ${SILO_ROOT_USER}
+      SILO_ROOT_PASSWORD: ${SILO_ROOT_PASSWORD}
+      S3_BUCKET: ${AWS_S3_BUCKET:-docmost}
+      S3_ACCESS_KEY: ${SEAWEEDFS_ACCESS_KEY}
+      S3_SECRET_KEY: ${SEAWEEDFS_SECRET_KEY}
     entrypoint: ["sh", "-c"]
     command:
       - |
-        weed shell -master=seaweedfs:9333 -c "s3.bucket.create -name ${AWS_S3_BUCKET:-docmost}" || true
+        set -e
+        mcli alias set local http://silo:9000 "$$SILO_ROOT_USER" "$$SILO_ROOT_PASSWORD"
+        mcli mb --ignore-existing "local/$$S3_BUCKET"
+        mcli admin user add local "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY"
+        mcli admin policy attach local readwrite --user "$$S3_ACCESS_KEY" || true
     logging: *default-logging
 
 volumes:

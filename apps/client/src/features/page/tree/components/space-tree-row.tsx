@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { useAtom } from "jotai";
+import { useAtom, useSetAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 import { ActionIcon } from "@mantine/core";
 import {
@@ -66,7 +66,7 @@ export function SpaceTreeRow({
   const { t } = useTranslation();
   const { spaceSlug } = useParams();
   const updatePageMutation = useUpdatePageMutation();
-  const [, setTreeData] = useAtom(treeDataAtom);
+  const setTreeData = useSetAtom(treeDataAtom);
   const emit = useQueryEmit();
   const { prefetch: prefetchPage, cancel: cancelPagePrefetch } =
     usePagePrefetch();

@@ -54,6 +54,14 @@ export default defineConfig(({ mode }) => {
                 name: "vendor-mantine",
                 test: /[\\/]node_modules[\\/]@mantine[\\/](?!schedule[\\/])/,
               },
+              {
+                name: "vendor-tiptap",
+                test: /[\\/]node_modules[\\/](?:@tiptap|prosemirror-[^\\/]+)[\\/]/,
+              },
+              {
+                name: "vendor-yjs",
+                test: /[\\/]node_modules[\\/](?:yjs|y-protocols|@hocuspocus)[\\/]/,
+              },
             ],
           },
         },

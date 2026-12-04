@@ -1,7 +1,7 @@
 import { NodeViewContent, NodeViewProps, NodeViewWrapper, useEditorState } from "@tiptap/react";
 import { ActionIcon, Group, Select, Tooltip } from "@mantine/core";
 import { CopyButton } from "@/components/common/copy-button";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { IconCheck, IconCopy } from "@tabler/icons-react";
 import classes from "./code-block.module.css";
 import { Suspense } from "react";
@@ -15,6 +15,7 @@ const MermaidView = lazyWithPrefetch(
 export default function CodeBlockView(props: NodeViewProps) {
   const { t } = useTranslation();
   const { node, updateAttributes, extension, editor, getPos } = props;
+  const languages = useMemo(() => extension.options.lowlight.listLanguages().sort(), [extension.options.lowlight]);
   const { language } = node.attrs;
   const [languageValue, setLanguageValue] = useState<string | null>(
     language || null,
@@ -74,7 +75,7 @@ export default function CodeBlockView(props: NodeViewProps) {
         <Select
           placeholder="auto"
           checkIconPosition="right"
-          data={extension.options.lowlight.listLanguages().sort()}
+          data={languages}
           value={languageValue}
           onChange={changeLanguage}
           searchable

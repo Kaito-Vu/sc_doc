@@ -1,6 +1,5 @@
 import "katex/dist/katex.min.css";
-import katex from "katex";
-import "katex/contrib/mhchem";
+import { loadKatex } from "@/ee/editor/katex-lazy";
 import { useEffect, useRef, useState } from "react";
 import { NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { Popover, Textarea } from "@mantine/core";
@@ -22,13 +21,15 @@ export default function MathInlineView(props: NodeViewProps) {
     katexString: string,
     container: HTMLDivElement | null,
   ) => {
-    try {
-      katex.render(katexString, container);
-      setError(null);
-    } catch (e) {
-      //console.error(e);
-      setError(e.message);
-    }
+    loadKatex().then((katex) => {
+      try {
+        katex.render(katexString, container);
+        setError(null);
+      } catch (e) {
+        //console.error(e);
+        setError(e.message);
+      }
+    });
   };
 
   useEffect(() => {

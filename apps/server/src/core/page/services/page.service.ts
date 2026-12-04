@@ -680,12 +680,12 @@ export class PageService {
       );
 
       // Orphan inaccessible child pages (make them root pages in original space)
-      for (const page of pagesToOrphan) {
-        const orphanPosition = await this.nextPagePosition(
-          currentRootPage.spaceId,
-          null,
-          trx,
-        );
+      // one position lookup, then chain keys in memory (same order as before)
+      let orphanPosition: string | null = pagesToOrphan.length
+        ? await this.nextPagePosition(currentRootPage.spaceId, null, trx)
+        : null;
+      for (const [i, page] of pagesToOrphan.entries()) {
+        if (i > 0) orphanPosition = generateJitteredKeyBetween(orphanPosition, null);
         await this.pageRepo.updatePage(
           { parentPageId: null, position: orphanPosition },
           page.id,
@@ -1444,22 +1444,19 @@ export class PageService {
     const pageIds = descendants.map((d) => d.id);
 
     // Queue attachment deletion for all pages with unique job IDs to prevent duplicates
-    for (const id of pageIds) {
-      await this.attachmentQueue.add(
-        QueueJob.DELETE_PAGE_ATTACHMENTS,
-        {
-          pageId: id,
-        },
-        {
+    await this.attachmentQueue.addBulk(
+      pageIds.map((id) => ({
+        name: QueueJob.DELETE_PAGE_ATTACHMENTS,
+        data: { pageId: id },
+        opts: {
           jobId: `delete-page-attachments-${id}`,
           attempts: 3,
-          backoff: {
-            type: 'exponential',
-            delay: 5000,
-          },
+          backoff: { type: 'exponential', delay: 5000 },
+          removeOnComplete: true,
+          removeOnFail: { count: 1000 },
         },
-      );
-    }
+      })),
+    );
 
     if (pageIds.length > 0) {
       await this.db.deleteFrom('pages').where('id', 'in', pageIds).execute();
@@ -1542,24 +1539,24 @@ export class PageService {
 
     // Process pages in a way that ensures parents are processed before children
     // We do this by iterating until no more pages can be added
-    let changed = true;
-    while (changed) {
-      changed = false;
-      for (const page of pages) {
-        if (includedIds.has(page.id)) continue;
-        if (!accessibleSet.has(page.id)) continue;
-
-        // Root page: include if accessible
-        if (page.id === rootPageId) {
-          includedIds.add(page.id);
-          changed = true;
-          continue;
-        }
-
-        // Non-root: include if parent is already included
-        if (page.parentPageId && includedIds.has(page.parentPageId)) {
-          includedIds.add(page.id);
-          changed = true;
+    // O(n): BFS from root via children map
+    const children = new Map<string, string[]>();
+    for (const p of pages) {
+      if (!p.parentPageId || !accessibleSet.has(p.id)) continue;
+      const list = children.get(p.parentPageId);
+      if (list) list.push(p.id);
+      else children.set(p.parentPageId, [p.id]);
+    }
+    const queue: string[] = [];
+    if (accessibleSet.has(rootPageId) && pages.some((p) => p.id === rootPageId)) {
+      includedIds.add(rootPageId);
+      queue.push(rootPageId);
+    }
+    for (let i = 0; i < queue.length; i++) {
+      for (const c of children.get(queue[i]) ?? []) {
+        if (!includedIds.has(c)) {
+          includedIds.add(c);
+          queue.push(c);
         }
       }
     }

@@ -114,6 +114,7 @@ export function useVisibleAnnouncementsQuery(
     refetchOnMount: true,
     refetchInterval: (query) =>
       isNotFound(query.state.error) ? false : 300_000,
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     retry: (failureCount, error) => !isNotFound(error) && failureCount < 1,
   });

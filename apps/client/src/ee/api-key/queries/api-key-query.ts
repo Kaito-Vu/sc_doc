@@ -25,7 +25,7 @@ export function useGetApiKeysQuery(
   return useQuery({
     queryKey: ["api-key-list", params],
     queryFn: () => getApiKeys(params),
-    staleTime: 0,
+    staleTime: 30_000,
     gcTime: 0,
     placeholderData: keepPreviousData,
   });

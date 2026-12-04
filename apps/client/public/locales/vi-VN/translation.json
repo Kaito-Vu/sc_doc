@@ -2356,5 +2356,11 @@
   "Contributions": "Đóng góp",
   "{{count}} in the last year": "{{count}} trong năm qua",
   "Less": "Ít",
-  "More": "Nhiều"
+  "More": "Nhiều",
+  "System logs": "Nhật ký hệ thống",
+  "Refresh interval": "Chu kỳ làm mới",
+  "Paused": "Tạm dừng",
+  "Auto-scroll": "Tự cuộn",
+  "No logs yet": "Chưa có log",
+  "Showing the last {{count}} lines kept in server memory": "Đang hiển thị {{count}} dòng gần nhất lưu trong bộ nhớ server"
 }

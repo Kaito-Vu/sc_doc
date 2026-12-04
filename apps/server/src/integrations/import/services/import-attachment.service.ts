@@ -334,8 +334,19 @@ export class ImportAttachmentService {
 
       if (!width) {
         try {
-          const buf = await fs.readFile(abs);
-          const natural = imageDimensionsFromData(new Uint8Array(buf));
+          // read only the header (64KB) instead of the whole file
+          const fh = await fs.open(abs, 'r');
+          let buf: Buffer;
+          try {
+            const head = Buffer.alloc(65536);
+            const { bytesRead } = await fh.read(head, 0, head.length, 0);
+            buf = head.subarray(0, bytesRead);
+          } finally {
+            await fh.close();
+          }
+          const natural =
+            imageDimensionsFromData(new Uint8Array(buf)) ??
+            imageDimensionsFromData(new Uint8Array(await fs.readFile(abs)));
           if (natural) {
             width = height
               ? String(
