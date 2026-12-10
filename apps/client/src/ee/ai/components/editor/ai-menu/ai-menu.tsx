@@ -410,6 +410,7 @@ const EditorAiMenu = ({ editor }: EditorAiMenuProps): JSX.Element | null => {
           onSubmenuChange={handleSubmenuChange}
         >
           <TextInput
+            aria-label={t("Ask AI")}
             ref={inputRef}
             className={classes.aiInput}
             placeholder={t("Ask AI...")}
@@ -422,9 +423,9 @@ const EditorAiMenu = ({ editor }: EditorAiMenuProps): JSX.Element | null => {
                 aria-label={t("Generate")}
                 disabled={!prompt || isLoading}
                 variant="filled"
-                color="blue"
                 radius="xl"
                 size="sm"
+                aria-label={t("Send")}
                 onClick={() => handleGenerate()}
               >
                 <IconArrowUp size={14} stroke={2.5} />

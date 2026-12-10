@@ -239,7 +239,6 @@ export function NotificationItem({
               ) : (
                 <IconFileDescription
                   size={14}
-                  stroke={1.5}
                   style={{ flexShrink: 0, color: "var(--mantine-color-dimmed)" }}
                 />
               )}
@@ -256,6 +255,7 @@ export function NotificationItem({
               <ActionIcon
                 variant="subtle"
                 size="sm"
+                aria-label={t("Mark as read")}
                 onClick={handleMarkRead}
               >
                 <IconCheck size={14} />
@@ -270,7 +270,7 @@ export function NotificationItem({
           {isUnread && (
             <IconPointFilled
               size={12}
-              color="var(--mantine-color-blue-filled)"
+              color="var(--mantine-primary-color-filled)"
               style={{ flexShrink: 0 }}
             />
           )}

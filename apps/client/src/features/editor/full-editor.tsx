@@ -259,7 +259,7 @@ function PageByline({ creator, contributors, readOnly, pageId }: PageBylineProps
               {otherContributors.length > 0 && (
                 <>
                   <Divider />
-                  <Text size="xs" fw={500} c="dimmed" tt="uppercase">
+                  <Text size="xs" fw={500} c="dimmed">
                     {t("Contributors")}
                   </Text>
                   <Stack gap={0}>

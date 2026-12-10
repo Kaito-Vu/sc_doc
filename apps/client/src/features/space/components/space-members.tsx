@@ -10,7 +10,7 @@ import {
   ScrollArea,
 } from "@mantine/core";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { IconDots } from "@tabler/icons-react";
+import { IconDots, IconTrash } from "@tabler/icons-react";
 import { modals } from "@mantine/modals";
 import { CustomAvatar } from "@/components/ui/custom-avatar.tsx";
 import {
@@ -139,7 +139,7 @@ export default function SpaceMembersList({
       <SearchInput onSearch={handleSearch} />
       <ScrollArea h={450} viewportRef={viewportRef}>
         <Table.ScrollContainer minWidth={500}>
-          <Table highlightOnHover verticalSpacing={8}>
+          <Table highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>{t("Member")}</Table.Th>
@@ -203,7 +203,7 @@ export default function SpaceMembersList({
                         shadow="xl"
                         position="bottom-end"
                         offset={20}
-                        width={200}
+                        width={220}
                         withArrow
                         arrowPosition="center"
                       >
@@ -221,9 +221,11 @@ export default function SpaceMembersList({
 
                         <Menu.Dropdown>
                           <Menu.Item
+                            c="red"
                             onClick={() =>
                               openRemoveModal(member.id, member.type)
                             }
+                            leftSection={<IconTrash size={16} />}
                           >
                             {t("Remove space member")}
                           </Menu.Item>

@@ -357,6 +357,7 @@ export function PropertyMenuContent({
             {t("Rename property")}
           </Text>
           <TextInput
+            aria-label={t("Rename property")}
             ref={renameInputRef}
             size="xs"
             value={renameValue}
@@ -386,6 +387,7 @@ export function PropertyMenuContent({
               variant="subtle"
               color="gray"
               size="xs"
+              aria-label={t("Back")}
               onClick={() => setPanel("main")}
             >
               <IconChevronRight
@@ -473,6 +475,7 @@ export function PropertyMenuContent({
               variant="subtle"
               color="gray"
               size="xs"
+              aria-label={t("Back")}
               onClick={handleOptionsBack}
             >
               <IconChevronRight

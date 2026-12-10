@@ -1,8 +1,9 @@
-import { Badge, Button, Group, Skeleton, Text } from "@mantine/core";
+import { Button, Group, Skeleton, Text } from "@mantine/core";
 import { IconMail } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { CustomAvatar } from "@/components/ui/custom-avatar";
+import { StatusPill } from "@/components/ui/status-pill";
 import { useUserProfileQuery } from "@/features/user/queries/user-query";
 import { getUserProfileUrl } from "@/lib/config";
 import { UserCardExtras } from "@/ee/user-profile/user-card-extras";
@@ -59,13 +60,9 @@ export function UserCardContent({ userId }: UserCardContentProps) {
               {profile.name}
             </Text>
             {profile.deletedAt ? (
-              <Badge variant="light" color="red">
-                {t("Deleted")}
-              </Badge>
+              <StatusPill color="red">{t("Deleted")}</StatusPill>
             ) : profile.deactivatedAt ? (
-              <Badge variant="light" color="orange">
-                {t("Deactivated")}
-              </Badge>
+              <StatusPill color="orange">{t("Deactivated")}</StatusPill>
             ) : null}
           </Group>
         </div>

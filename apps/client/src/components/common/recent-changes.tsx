@@ -48,7 +48,7 @@ export default function RecentChanges({ spaceId }: Props) {
   return pages.length > 0 ? (
     <>
       <Table.ScrollContainer minWidth={500}>
-        <Table highlightOnHover verticalSpacing="sm">
+        <Table highlightOnHover>
           <Table.Tbody>
             {pages.map((page) => (
               <Table.Tr key={page.id} className={rowClasses.row}>
@@ -63,7 +63,7 @@ export default function RecentChanges({ spaceId }: Props) {
                     <Group wrap="nowrap">
                       <PageListIcon icon={page.icon} isBase={page.isBase} />
 
-                      <Text fw={500} size="md" lineClamp={1}>
+                      <Text fw={500} size="sm" lineClamp={1}>
                         {getPageTitle(page.title, page.isBase, t)}
                       </Text>
                     </Group>
@@ -101,7 +101,7 @@ export default function RecentChanges({ spaceId }: Props) {
                             : <UserLink userId={page.lastUpdatedBy.id}>{page.lastUpdatedBy.name}</UserLink>}
                         </Text>
                       )}
-                      <Text c="dimmed" size="xs" fw={500} style={{ whiteSpace: "nowrap" }}>
+                      <Text c="dimmed" size="xs" style={{ whiteSpace: "nowrap" }}>
                         {formattedDate(page.updatedAt)}
                       </Text>
                     </Box>

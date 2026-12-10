@@ -11,6 +11,7 @@ import { IBaseProperty } from "@/ee/base/types/base.types";
 import cellClasses from "@/ee/base/styles/cells.module.css";
 import { uploadFile } from "@/features/page/services/page-service";
 import { getFileUrl } from "@/lib/config";
+import { useTranslation } from "react-i18next";
 
 export type FileValue = {
   id: string;
@@ -165,6 +166,7 @@ export function CellFile({
                   variant="subtle"
                   color="gray"
                   size="xs"
+                  aria-label={t("Remove {{name}}", { name: file.fileName })}
                   onClick={() => handleRemove(file.id)}
                 >
                   <IconX size={12} />
@@ -193,7 +195,7 @@ export function CellFile({
                 style={{
                   color: uploading
                     ? "var(--mantine-color-gray-5)"
-                    : "var(--mantine-color-blue-6)",
+                    : "var(--mantine-primary-color-6)",
                 }}
               >
                 <IconUpload size={14} />

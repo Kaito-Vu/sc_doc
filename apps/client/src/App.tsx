@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import DynamicFavicon from "@/features/workspace/components/dynamic-favicon";
 import { ReadingAppearanceRuntime } from "@/ee/ui/reading/reading-appearance-runtime";
@@ -141,6 +141,10 @@ const DocumentLibraryPage = lazyWithPrefetch(() =>
     default: m.DocumentLibraryPage,
   })),
 );
+// Dev-only component gallery; production builds drop it.
+const UiKitPage = import.meta.env.DEV
+  ? lazy(() => import("@/theme/ui-kit/ui-kit-page"))
+  : null;
 
 export default function App() {
   const { t } = useTranslation();
@@ -224,6 +228,7 @@ export default function App() {
         )}
 
         <Route path={"/pdf-render/:pageId"} element={<PdfRenderPage />} />
+        {UiKitPage && <Route path={"/dev/ui-kit"} element={<UiKitPage />} />}
         <Route path={"/p/:pageSlug"} element={<PageRedirect />} />
         <Route
           path={"/integrations/slack/link"}

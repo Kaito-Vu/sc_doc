@@ -11,8 +11,6 @@ import {
   IconDotsVertical,
   IconFileExport,
   IconLink,
-  IconStar,
-  IconStarFilled,
   IconTrash,
 } from "@tabler/icons-react";
 
@@ -32,6 +30,7 @@ import {
   useAddFavoriteMutation,
   useRemoveFavoriteMutation,
 } from "@/features/favorite/queries/favorite-query";
+import { FavoriteIcon } from "@/features/favorite/components/favorite-icon";
 import { useExportDisabled } from "@/ee/security/hooks/use-export-disabled.ts";
 
 import { treeDataAtom } from "@/features/page/tree/atoms/tree-data-atom.ts";
@@ -175,7 +174,7 @@ export function NodeMenu({ node, canEdit }: NodeMenuProps) {
 
           <Menu.Item
             leftSection={
-              isFavorited ? <IconStarFilled size={16} /> : <IconStar size={16} />
+              <FavoriteIcon favorited={isFavorited} />
             }
             onClick={(e) => {
               e.preventDefault();
