@@ -491,7 +491,6 @@ export function ViewFilterConfigPopover({
                   variant="subtle"
                   color="gray"
                   size="sm"
-                  aria-label={t("Remove")}
                   onClick={() => handleRemove(index)}
                 >
                   <IconTrash size={14} />

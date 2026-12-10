@@ -387,7 +387,6 @@ export function PropertyMenuContent({
               variant="subtle"
               color="gray"
               size="xs"
-              aria-label={t("Back")}
               onClick={() => setPanel("main")}
             >
               <IconChevronRight
@@ -475,7 +474,6 @@ export function PropertyMenuContent({
               variant="subtle"
               color="gray"
               size="xs"
-              aria-label={t("Back")}
               onClick={handleOptionsBack}
             >
               <IconChevronRight

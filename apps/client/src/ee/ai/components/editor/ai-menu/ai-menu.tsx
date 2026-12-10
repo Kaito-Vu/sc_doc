@@ -425,7 +425,6 @@ const EditorAiMenu = ({ editor }: EditorAiMenuProps): JSX.Element | null => {
                 variant="filled"
                 radius="xl"
                 size="sm"
-                aria-label={t("Send")}
                 onClick={() => handleGenerate()}
               >
                 <IconArrowUp size={14} stroke={2.5} />

@@ -59,7 +59,6 @@ export function VerifierList({
                 variant="subtle"
                 color="gray"
                 size="sm"
-                aria-label={t("Remove")}
                 onClick={() => onRemove(verifier.id)}
               >
                 <IconX size={14} />

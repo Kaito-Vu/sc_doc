@@ -112,7 +112,6 @@ export function PublishTab({ pageId, readOnly, isRestricted, workspaceSharingDis
           rel="noopener noreferrer"
           href={publicLink}
           size="sm"
-          aria-label={t("Open link")}
         >
           <IconExternalLink size={16} />
         </ActionIcon>
