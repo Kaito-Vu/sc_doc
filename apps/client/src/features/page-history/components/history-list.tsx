@@ -77,7 +77,7 @@ function HistoryList({ pageId }: Props) {
     () => ({
       id: CURRENT_VERSION_ID,
       pageId,
-      title: mainEditorTitle?.getText?.() ?? "",
+      title: mainEditorTitle?.isDestroyed ? "" : (mainEditorTitle?.getText?.() ?? ""),
       slug: "",
       icon: "",
       coverPhoto: "",

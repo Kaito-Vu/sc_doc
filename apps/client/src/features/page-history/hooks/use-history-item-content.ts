@@ -23,7 +23,7 @@ export function useHistoryItemContent(historyId: string) {
     return {
       id: CURRENT_VERSION_ID,
       pageId: "",
-      title: mainEditorTitle?.getText?.() ?? "",
+      title: mainEditorTitle?.isDestroyed ? "" : (mainEditorTitle?.getText?.() ?? ""),
       content: mainEditor.getJSON(),
       slug: "",
       icon: "",
