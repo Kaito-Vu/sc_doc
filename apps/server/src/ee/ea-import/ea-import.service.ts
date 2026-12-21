@@ -1192,7 +1192,7 @@ export class EaImportService {
         continue;
       }
       try {
-        await this.pageService.removePage(page.id, creatorId, workspaceId);
+        await this.pageService.removePage({ id: page.id, spaceId }, creatorId, workspaceId);
         await this.auditService.log({
           event: AuditEvent.PAGE_TRASHED,
           resourceType: AuditResource.PAGE,

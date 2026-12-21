@@ -3,16 +3,14 @@ import { InjectKysely } from 'nestjs-kysely';
 import { computePageHistoryContentHash } from '../../../common/helpers/page-history-hash';
 import { KyselyDB, KyselyTransaction } from '../../types/kysely.types';
 import { dbOrTx } from '../../utils';
-import {
-  InsertablePageHistory,
-  Page,
-  PageHistory,
-} from '@docmost/db/types/entity.types';
+import { Page, PageHistory } from '@docmost/db/types/entity.types';
 import { PaginationOptions } from '@docmost/db/pagination/pagination-options';
 import { executeWithCursorPagination } from '@docmost/db/pagination/cursor-pagination';
 import { jsonArrayFrom, jsonObjectFrom } from 'kysely/helpers/postgres';
-import { ExpressionBuilder, sql } from 'kysely';
+import { ExpressionBuilder, InsertObject, sql } from 'kysely';
 import { DB } from '@docmost/db/types/db';
+import type { DbInterface } from '../../types/db.interface';
+import type { PageAttribution } from '../../../collaboration/page-edit-source';
 
 @Injectable()
 export class PageHistoryRepo {
@@ -27,6 +25,7 @@ export class PageHistoryRepo {
     'coverPhoto',
     'lastUpdatedById',
     'contributorIds',
+    'attributions',
     'spaceId',
     'workspaceId',
     'createdAt',
@@ -53,11 +52,10 @@ export class PageHistoryRepo {
   }
 
   async insertPageHistory(
-    insertablePageHistory: InsertablePageHistory,
+    insertablePageHistory: InsertObject<DbInterface, 'pageHistory'>,
     trx?: KyselyTransaction,
-  ): Promise<PageHistory> {
-    const db = dbOrTx(this.db, trx);
-    return db
+  ): Promise<Pick<PageHistory, 'id'>> {
+    return dbOrTx(this.db, trx)
       .insertInto('pageHistory')
       .values({
         ...insertablePageHistory,
@@ -65,29 +63,60 @@ export class PageHistoryRepo {
           insertablePageHistory.contentHash ??
           computePageHistoryContentHash(insertablePageHistory.content),
       })
-      .returningAll()
+      .returning('id')
       .executeTakeFirst();
   }
 
   async saveHistory(
     page: Page,
-    opts?: { contributorIds?: string[]; trx?: KyselyTransaction },
-  ): Promise<PageHistory> {
+    opts?: {
+      contributorIds?: string[];
+      attributions?: PageAttribution[];
+      copyCurrentContent?: boolean;
+      trx?: KyselyTransaction;
+    },
+  ): Promise<Pick<PageHistory, 'id'>> {
+    // The recorder holds the page lock. Verification may instead supply a
+    // previous document, which must be stored exactly as supplied.
+    const content =
+      opts?.trx && opts.copyCurrentContent
+        ? opts.trx.selectFrom('pages').select('content').where('id', '=', page.id)
+        : page.content;
+
     return this.insertPageHistory(
       {
         pageId: page.id,
         slugId: page.slugId,
         title: page.title,
-        content: page.content,
+        content,
+        // content may be a subquery copy; hash the same document the recorder locked
+        contentHash: computePageHistoryContentHash(page.content),
         icon: page.icon,
         coverPhoto: page.coverPhoto,
         lastUpdatedById: page.lastUpdatedById ?? page.creatorId,
         contributorIds: opts?.contributorIds,
+        attributions: opts?.attributions,
         spaceId: page.spaceId,
         workspaceId: page.workspaceId,
+        // Transactions can start in a different order than they lock the page.
+        createdAt: sql<Date>`statement_timestamp()`,
+        updatedAt: sql<Date>`statement_timestamp()`,
       },
       opts?.trx,
     );
+  }
+
+  async updateAttributions(
+    historyId: string,
+    contributorIds: string[],
+    attributions: PageAttribution[],
+    trx: KyselyTransaction,
+  ) {
+    await trx
+      .updateTable('pageHistory')
+      .set({ contributorIds, attributions })
+      .where('id', '=', historyId)
+      .execute();
   }
 
   async findPageHistoryByPageId(pageId: string, pagination: PaginationOptions) {
@@ -107,6 +136,35 @@ export class PageHistoryRepo {
     });
   }
 
+  private latestVersion(pageId: string, trx?: KyselyTransaction) {
+    return dbOrTx(this.db, trx)
+      .selectFrom('pageHistory')
+      .where('pageId', '=', pageId)
+      .orderBy('createdAt', 'desc')
+      .limit(1);
+  }
+
+  async findHistoryComparison(pageId: string, trx?: KyselyTransaction) {
+    const latest = this.latestVersion(pageId, trx)
+      .select(['id', 'title', 'content'])
+      .as('latest');
+
+    // Read both bodies in a single snapshot, including pages with no versions.
+    return dbOrTx(this.db, trx)
+      .selectFrom('pages')
+      .leftJoin(latest, (join) => join.onTrue())
+      .select([
+        'pages.title',
+        'pages.content',
+        sql<string>`pages.xmin::text`.as('revision'),
+        'latest.id as lastId',
+        'latest.title as lastTitle',
+        'latest.content as lastContent',
+      ])
+      .where('pages.id', '=', pageId)
+      .executeTakeFirst();
+  }
+
   async findPageLastHistory(
     pageId: string,
     opts?: {
@@ -114,15 +172,9 @@ export class PageHistoryRepo {
       trx?: KyselyTransaction;
     },
   ) {
-    const db = dbOrTx(this.db, opts?.trx);
-
-    return await db
-      .selectFrom('pageHistory')
+    return this.latestVersion(pageId, opts?.trx)
       .select(this.baseFields)
       .$if(opts?.includeContent, (qb) => qb.select('content'))
-      .where('pageId', '=', pageId)
-      .limit(1)
-      .orderBy('createdAt', 'desc')
       .executeTakeFirst();
   }
 

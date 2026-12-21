@@ -4,6 +4,7 @@ import { IconX } from "@tabler/icons-react";
 import { CustomAvatar } from "@/components/ui/custom-avatar";
 import { IVerifier } from "@/ee/page-verification/types/page-verification.types";
 import { useTranslation } from "react-i18next";
+import classes from "./page-verification-modal.module.css";
 
 type VerifierListProps = {
   verifiers: IVerifier[];
@@ -22,18 +23,13 @@ export function VerifierList({
 
   return (
     <>
-      {verifiers.map((verifier, index) => (
+      {verifiers.map((verifier) => (
         <Group
           key={verifier.id}
           justify="space-between"
           wrap="nowrap"
           py={6}
-          style={{
-            borderBottom:
-              index < verifiers.length - 1
-                ? "1px solid var(--mantine-color-gray-1)"
-                : undefined,
-          }}
+          className={classes.verifierRow}
         >
           <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
             <CustomAvatar

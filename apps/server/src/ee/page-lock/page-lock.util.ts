@@ -6,21 +6,24 @@ export const PAGE_LOCK_TTL_MS = 24 * 60 * 60 * 1000;
 
 // A lock lapses 24h after it was taken, regardless of later edits.
 export function isPageLockActive(
-  page: Pick<Page, 'isLocked' | 'lockedAt'>,
+  page: Partial<Pick<Page, 'isLocked' | 'lockedAt'>>,
 ): boolean {
   if (!page.isLocked || !page.lockedAt) return false;
   return Date.now() - new Date(page.lockedAt).getTime() < PAGE_LOCK_TTL_MS;
 }
 
 export function isPageLockedForUser(
-  page: Pick<Page, 'isLocked' | 'lockedAt' | 'lockedById'>,
+  page: Partial<Pick<Page, 'isLocked' | 'lockedAt' | 'lockedById'>>,
   userId: string,
 ): boolean {
   return isPageLockActive(page) && page.lockedById !== userId;
 }
 
-type LockablePage = Parameters<typeof isPageLockedForUser>[0] &
-  Pick<Page, 'workspaceId'>;
+// Core access checks may pass a narrowed page (Pick<'id' | 'spaceId'>); pages
+// without lock columns are treated as unlocked.
+type LockablePage = Partial<
+  Pick<Page, 'id' | 'isLocked' | 'lockedAt' | 'lockedById' | 'workspaceId'>
+>;
 
 // Same as isPageLockedForUser, but only when the plugin is enabled.
 export async function isPageLockEnforced(
@@ -28,6 +31,7 @@ export async function isPageLockEnforced(
   userId: string,
 ): Promise<boolean> {
   return (
+    !!page.workspaceId &&
     isPageLockedForUser(page, userId) &&
     (await isPageLockEnabled(page.workspaceId))
   );

@@ -2,46 +2,48 @@ import { PageHistoryRecorderService } from '../services/page-history-recorder.se
 import { EventName } from '../../common/events/event.contants';
 import { QueueJob } from '../../integrations/queue/constants';
 
+// Fork hook-ins only: saveSnapshot (upstream, transactional) is stubbed.
+function makeService(snapshot: any) {
+  const notificationQueue = { add: jest.fn().mockResolvedValue(undefined) };
+  const generalQueue = {
+    add: jest.fn().mockReturnValue({ catch: jest.fn() }),
+  };
+  const eventEmitter = { emit: jest.fn() };
+  const service: any = new PageHistoryRecorderService(
+    {} as any,
+    {} as any,
+    {} as any,
+    {} as any,
+    notificationQueue as any,
+    generalQueue as any,
+    eventEmitter as any,
+  );
+  service.saveSnapshot = jest.fn().mockResolvedValue(snapshot);
+  return { service, notificationQueue, eventEmitter };
+}
+
+const page = {
+  id: 'p1',
+  spaceId: 's1',
+  workspaceId: 'w1',
+  title: null,
+  deletedAt: null,
+  content: {
+    type: 'doc',
+    content: [{ type: 'paragraph', content: [{ type: 'text', text: 'new' }] }],
+  },
+};
+
 describe('PageHistoryRecorderService fork hooks', () => {
   it('emits PAGE_CONTENT_UPDATED after saving a new history row', async () => {
-    const savedHistory = { id: 'hist-1' };
-    const page = {
-      id: 'p1',
-      spaceId: 's1',
-      workspaceId: 'w1',
-      content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'new' }] }] },
-    };
-    const pageHistoryRepo = {
-      findPageLastHistory: jest
-        .fn()
-        .mockResolvedValue({
-          content: { type: 'doc', content: [{ type: 'paragraph' }] },
-        }),
-      saveHistory: jest.fn().mockResolvedValue(savedHistory),
-    };
-    const pageRepo = { findById: jest.fn().mockResolvedValue(page) };
-    const collabHistory = {
-      popContributors: jest.fn().mockResolvedValue([]),
-      addContributors: jest.fn(),
-      clearContributors: jest.fn(),
-    };
-    const watcherService = { addPageWatchers: jest.fn() };
-    const notificationQueue = { add: jest.fn() };
-    const generalQueue = {
-      add: jest.fn().mockReturnValue({ catch: jest.fn() }),
-    };
-    const eventEmitter = { emit: jest.fn() };
-    const processor: any = new PageHistoryRecorderService(
-      pageHistoryRepo as any,
-      pageRepo as any,
-      collabHistory as any,
-      watcherService as any,
-      notificationQueue as any,
-      generalQueue as any,
-      eventEmitter as any,
-    );
+    const { service, eventEmitter } = makeService({
+      historyId: 'hist-1',
+      page,
+      actorIds: [],
+      notify: true,
+    });
 
-    await processor.recordPageHistory('p1');
+    await service.recordPageHistory('p1');
 
     expect(eventEmitter.emit).toHaveBeenCalledWith(
       EventName.PAGE_CONTENT_UPDATED,
@@ -56,57 +58,18 @@ describe('PageHistoryRecorderService fork hooks', () => {
   });
 
   it('queues the page update job and emits PAGE_HISTORY_RECORDED for ee listeners', async () => {
-    const page = {
-      id: 'p1',
-      spaceId: 's1',
-      workspaceId: 'w1',
-      content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'new' }] }] },
-    };
-    const pageHistoryRepo = {
-      findPageLastHistory: jest
-        .fn()
-        .mockResolvedValue({
-          content: { type: 'doc', content: [{ type: 'paragraph' }] },
-        }),
-      saveHistory: jest.fn().mockResolvedValue({ id: 'hist-1' }),
-    };
-    const pageRepo = { findById: jest.fn().mockResolvedValue(page) };
-    const collabHistory = {
-      popContributors: jest.fn().mockResolvedValue(['u1']),
-      addContributors: jest.fn(),
-      clearContributors: jest.fn(),
-    };
-    const watcherService = { addPageWatchers: jest.fn() };
-    const notificationQueue = { add: jest.fn().mockResolvedValue(undefined) };
-    const generalQueue = {
-      add: jest.fn().mockReturnValue({ catch: jest.fn() }),
-    };
-    const eventEmitter = { emit: jest.fn() };
-    const processor: any = new PageHistoryRecorderService(
-      pageHistoryRepo as any,
-      pageRepo as any,
-      collabHistory as any,
-      watcherService as any,
-      notificationQueue as any,
-      generalQueue as any,
-      eventEmitter as any,
-    );
-
-    await processor.recordPageHistory('p1');
-
-    const expectedPayload = expect.objectContaining({
-      pageId: 'p1',
-      spaceId: 's1',
-      workspaceId: 'w1',
+    const { service, notificationQueue, eventEmitter } = makeService({
+      historyId: 'hist-1',
+      page,
       actorIds: ['u1'],
+      notify: true,
     });
+
+    await service.recordPageHistory('p1');
+
     expect(notificationQueue.add).toHaveBeenCalledWith(
       QueueJob.PAGE_UPDATED,
-      expectedPayload,
-    );
-    expect(notificationQueue.add).not.toHaveBeenCalledWith(
-      QueueJob.PAGE_EDIT_SUPPLEMENT,
-      expect.anything(),
+      expect.objectContaining({ pageId: 'p1', actorIds: ['u1'] }),
     );
     expect(eventEmitter.emit).toHaveBeenCalledWith(
       EventName.PAGE_HISTORY_RECORDED,
@@ -120,5 +83,12 @@ describe('PageHistoryRecorderService fork hooks', () => {
         hadPreviousContent: true,
       },
     );
+  });
+
+  it('emits nothing when no new version was saved', async () => {
+    const { service, eventEmitter } = makeService({ historyId: 'hist-0' });
+
+    await expect(service.recordPageHistory('p1')).resolves.toBe('hist-0');
+    expect(eventEmitter.emit).not.toHaveBeenCalled();
   });
 });

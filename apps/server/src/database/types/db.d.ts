@@ -328,6 +328,17 @@ export interface GroupUsers {
   userId: string;
 }
 
+export interface HtmlBlocks {
+  content: string;
+  createdAt: Generated<Timestamp>;
+  creatorId: string | null;
+  id: Generated<string>;
+  pageId: string | null;
+  revision: Generated<number>;
+  templateId: string | null;
+  workspaceId: string;
+}
+
 export interface PageTransclusionReferences {
   createdAt: Generated<Timestamp>;
   transclusionId: string;
@@ -348,6 +359,7 @@ export interface PageTransclusions {
 }
 
 export interface PageHistory {
+  attributions: Json | null;
   content: Json | null;
   contentHash: string | null;
   contributorIds: Generated<string[] | null>;
@@ -364,6 +376,13 @@ export interface PageHistory {
   updatedAt: Generated<Timestamp>;
   version: number | null;
   workspaceId: string;
+}
+
+export interface PageHistoryPending {
+  attributions: Json;
+  pageCreatedAt: Timestamp;
+  pageId: string;
+  updatedAt: Timestamp;
 }
 
 export interface Pages {
@@ -682,6 +701,20 @@ export interface PageLabels {
   createdAt: Generated<Timestamp>;
 }
 
+export interface PageProperties {
+  createdAt: Generated<Timestamp>;
+  id: string;
+  name: string;
+  pageId: string;
+  position: string;
+  schemaVersion: Generated<number>;
+  type: string;
+  typeOptions: Json | null;
+  updatedAt: Generated<Timestamp>;
+  value: Json | null;
+  workspaceId: string;
+}
+
 export interface PagePermissions {
   id: Generated<string>;
   pageAccessId: string;
@@ -715,6 +748,8 @@ export interface PageVerifications {
   invalidatedById: string | null;
   verifiedHistoryId: string | null;
   rejectedHistoryId: string | null;
+  verifiedProperties: Generated<JsonArray>;
+  rejectedProperties: Generated<JsonArray>;
   data: Json | null;
   creatorId: string | null;
   createdAt: Generated<Timestamp>;
@@ -906,6 +941,7 @@ export interface DB {
   fileTasks: FileTasks;
   groups: Groups;
   groupUsers: GroupUsers;
+  htmlBlocks: HtmlBlocks;
   integrationConnections: IntegrationConnections;
   integrations: Integrations;
   labels: Labels;
@@ -914,7 +950,9 @@ export interface DB {
   pageTransclusionReferences: PageTransclusionReferences;
   pageTransclusions: PageTransclusions;
   pagePermissions: PagePermissions;
+  pageProperties: PageProperties;
   pageHistory: PageHistory;
+  pageHistoryPending: PageHistoryPending;
   pageLabels: PageLabels;
   pageVerifications: PageVerifications;
   pageVerificationReviews: PageVerificationReviews;

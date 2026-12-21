@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   getStatusBadgeColor,
   getStatusColor,
-  getStatusCssColor,
   getStatusLabel,
 } from "./verification-status";
 
@@ -25,7 +24,6 @@ describe("verification status", () => {
     const st = s as any;
     expect(getStatusBadgeColor(st)).toBe(badge);
     expect(getStatusColor(st)).toBe(color);
-    expect(getStatusCssColor(st)).toBe(`var(--mantine-color-${color.replace(".", "-")})`);
     expect(getStatusLabel(st, t)).toBe(label);
   });
   it("unknown falls back to gray / empty label", () => {

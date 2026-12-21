@@ -264,8 +264,7 @@ export class BaseService {
           icon: data.icon,
           parentPageId: data.pageId,
         },
-        trx,
-        true,
+        { trx, isBase: true },
       );
 
       await this.seedDefaultBase(page.id, workspaceId, user.id, trx);
@@ -303,8 +302,8 @@ export class BaseService {
   }
 
   async delete(pageId: string, user: User, workspaceId: string) {
-    await this.getEditableBase(pageId, user, workspaceId);
-    await this.pageService.removePage(pageId, user.id, workspaceId);
+    const page = await this.getEditableBase(pageId, user, workspaceId);
+    await this.pageService.removePage(page, user.id, workspaceId);
   }
 
   async convert(

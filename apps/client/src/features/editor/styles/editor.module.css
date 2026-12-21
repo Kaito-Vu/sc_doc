@@ -18,6 +18,10 @@
         width: var(--container-size) !important;
     }
 
+    &[data-below-toolbar] {
+        --editor-toolbar-offset: var(--page-header-height, 45px);
+    }
+
     @media print {
         padding: 0;
         margin: 0;
@@ -62,6 +66,10 @@
     overflow-wrap: anywhere;
     margin: 0 0 0.75em;
     color: var(--editor-text-color);
+
+    @media (max-width: $mantine-breakpoint-sm) {
+        font-size: 2rem;
+    }
 }
 
 /* an untitled page shows "Untitled" in the live title's placeholder color */
@@ -70,10 +78,15 @@
 }
 
 .loadingTitlePlaceholder {
-    height: 3rem;
-    margin-bottom: 1.875rem;
+    font-size: 2.5rem;
+    height: 1.2em;
+    margin-bottom: 0.75em;
     display: flex;
     align-items: center;
+
+    @media (max-width: $mantine-breakpoint-sm) {
+        font-size: 2rem;
+    }
 }
 
 .loadingLines {

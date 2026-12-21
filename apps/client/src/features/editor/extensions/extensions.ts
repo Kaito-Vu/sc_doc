@@ -17,7 +17,7 @@ import SlashCommand, {
   SlashCommandExtension as Command,
 } from "@/features/editor/extensions/slash-command";
 import renderItems from "@/features/editor/components/slash-menu/render-items";
-import getSuggestionItems from "@/features/editor/components/slash-menu/menu-items";
+import getSuggestionItems, { TEMPLATE_EXCLUDED_SLASH_ITEMS } from "@/features/editor/components/slash-menu/menu-items";
 import { Collaboration, isChangeOrigin } from "@tiptap/extension-collaboration";
 import { CollaborationCaret } from "@tiptap/extension-collaboration-caret";
 import { HocuspocusProvider } from "@hocuspocus/provider";
@@ -69,6 +69,8 @@ import {
   IntegrationMention,
   LinkCard,
   LinkMention,
+  CloudFile,
+  CloudFolder,
   MicrosoftFile,
   MicrosoftFolder,
   Columns,
@@ -86,6 +88,7 @@ import {
   Tab,
   TabLabel,
   TabPanel,
+  HtmlBlock,
 } from "@docmost/editor-ext";
 import {
   randomElement,
@@ -113,6 +116,7 @@ import CodeBlockView from "@/features/editor/components/code-block/code-block-vi
 import DrawioView from "../components/drawio/drawio-view";
 import ExcalidrawView from "@/features/editor/components/excalidraw/excalidraw-view-lazy.tsx";
 import EmbedView from "@/features/editor/components/embed/embed-view.tsx";
+import { HtmlBlockView } from "@/ee/html-block/components/html-block-view";
 import PdfView from "@/features/editor/components/pdf/pdf-view.tsx";
 import SubpagesView from "@/features/editor/components/subpages/subpages-view.tsx";
 import RecentlyUpdatedView from "@/features/editor/components/recently-updated/recently-updated-view.tsx";
@@ -130,6 +134,7 @@ import TransclusionReferenceView from "@/features/editor/components/transclusion
 import { BaseEmbedView } from "@/features/editor/components/base-embed/base-embed-view.tsx";
 import { isCalendarEventDrag } from "@/ee/base/components/calendar/calendar-frame";
 import { isTimelinePress } from "@/ee/base/components/timeline/timeline-press";
+import { StorageNodeView } from "@/features/cloud-storage/storage-node-view";
 import MicrosoftFileView from "@/features/editor/components/microsoft/microsoft-file-view.tsx";
 import MicrosoftFolderView from "@/features/editor/components/microsoft/microsoft-folder-view.tsx";
 import { common, createLowlight } from "lowlight";
@@ -153,7 +158,7 @@ import { DiagramClipboard } from "./diagram-clipboard";
 import EmojiCommand from "./emoji-command";
 import { countWords } from "alfaaz";
 import AutoJoiner from "@/features/editor/extensions/autojoiner.ts";
-import GlobalDragHandle from "@/features/editor/extensions/drag-handle.ts";
+import { BlockDrop } from "@/features/editor/extensions/drag-handle.ts";
 import { CleanStylesKeepColors as CleanStyles } from "@/ee/editor/paste-colors/clean-styles-keep-colors";
 import { TableCellLists } from "@/ee/editor/table-lists/table-cell-lists";
 import { PlusBullet } from "@/ee/editor/plus-bullet-extension";
@@ -296,10 +301,7 @@ export const mainExtensions = [
   PlusBullet,
   TableCellLists,
   TrailingNode,
-  GlobalDragHandle.configure({
-    customNodes: ["transclusionSource", "transclusionReference", "tabPanel"],
-    atomNodes: ["base"],
-  }),
+  BlockDrop,
   TextStyle,
   Color,
   SlashCommand,
@@ -440,6 +442,9 @@ export const mainExtensions = [
   Embed.configure({
     view: EmbedView,
   }),
+  HtmlBlock.configure({
+    view: HtmlBlockView,
+  }),
   TiptapPdf.configure({
     view: PdfView,
   }),
@@ -469,6 +474,8 @@ export const mainExtensions = [
   IntegrationPasteMenuExtension,
   LinkPasteMenuExtension,
   BasePasteMenuExtension,
+  CloudFile.configure({ view: StorageNodeView }),
+  CloudFolder.configure({ view: StorageNodeView }),
   MicrosoftFile.configure({
     view: MicrosoftFileView,
   }),
@@ -536,16 +543,6 @@ export const mainExtensions = [
 ] as any;
 
 type CollabExtensions = (provider: HocuspocusProvider, user: IUser) => any[];
-
-const TEMPLATE_EXCLUDED_SLASH_ITEMS = new Set([
-  "Synced block",
-  "Base (Inline)",
-  "Kanban",
-  "Calendar",
-  "Timeline",
-  "Form",
-  "SharePoint file"
-]);
 
 const TemplateSlashCommand = Command.configure({
   suggestion: {

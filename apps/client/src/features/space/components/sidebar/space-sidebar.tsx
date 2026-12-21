@@ -25,6 +25,11 @@ import {
 import classes from "./space-sidebar.module.css";
 import React from "react";
 import { useAtom } from "jotai";
+import { useMutation } from "@tanstack/react-query";
+import { notifications } from "@mantine/notifications";
+import { userAtom } from "@/features/user/atoms/current-user-atom";
+import { updateUser } from "@/features/user/services/user-service";
+import type { PageTreeSort } from "@/features/user/types/user.types";
 import { useTreeMutation } from "@/features/page/tree/hooks/use-tree-mutation.ts";
 import { Link, useParams } from "react-router-dom";
 import clsx from "clsx";
@@ -42,6 +47,7 @@ import PageImportModal from "@/features/page/components/page-import-modal.tsx";
 import { ImportSubPageHost } from "@/ee/import-subpage/use-import-sub-page.tsx";
 import { useSpaceShortcuts } from "@/ee/shortcuts/shortcuts.tsx";
 import { useTranslation } from "react-i18next";
+import { PageTreeSortMenu } from "./page-tree-sort-menu";
 import ExportModal from "@/components/common/export-modal";
 import {
   useFavoriteIds,
@@ -74,11 +80,30 @@ export function SpaceSidebar() {
 
   const spaceRules = space?.membership?.permissions;
   const spaceAbility = useSpaceAbility(spaceRules);
+  const canManagePages = spaceAbility.can(
+    SpaceCaslAction.Manage,
+    SpaceCaslSubject.Page,
+  );
   const { handleCreate } = useTreeMutation(space?.id ?? "");
   useSpaceShortcuts(
     () => handleCreate(null),
     !!space && spaceAbility.can(SpaceCaslAction.Manage, SpaceCaslSubject.Page),
   );
+  const [user, setUser] = useAtom(userAtom);
+  const sortMutation = useMutation({
+    scope: { id: "page-tree-sort" },
+    mutationFn: (pageTreeSort: PageTreeSort) => updateUser({ pageTreeSort }),
+    onSuccess: (updated) => setUser(updated),
+    onError: () => {
+      notifications.show({
+        message: t("Failed to update setting"),
+        color: "red",
+      });
+    },
+  });
+  const sortBy = sortMutation.isPending
+    ? sortMutation.variables
+    : user?.settings?.preferences?.pageTreeSort ?? "tree";
 
   if (!space) {
     return <></>;
@@ -130,11 +155,18 @@ export function SpaceSidebar() {
             justify="space-between"
             data-sc-pages-header
           >
-            <Text size="xs" fw={500} c="dimmed">
-              {t("Pages")}
-            </Text>
+            <Group gap={6} wrap="nowrap">
+              <Text size="xs" fw={500} c="dimmed">
+                {t("Pages")}
+              </Text>
+              <PageTreeSortMenu
+                value={sortBy}
+                onChange={sortMutation.mutate}
+                canReorder={canManagePages}
+              />
+            </Group>
 
-            <Group gap="xs">
+            <Group gap="xs" wrap="nowrap">
               <SpaceMenu
                 spaceId={space.id}
                 canManagePages={spaceAbility.can(
@@ -160,10 +192,8 @@ export function SpaceSidebar() {
           <div className={classes.pages}>
             <SpaceTree
               spaceId={space.id}
-              readOnly={spaceAbility.cannot(
-                SpaceCaslAction.Manage,
-                SpaceCaslSubject.Page,
-              )}
+              sortBy={sortBy}
+              readOnly={!canManagePages}
             />
           </div>
         </div>

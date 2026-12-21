@@ -3,6 +3,7 @@ import {
   NumberTypeOptions,
 } from "@/ee/base/types/base.types";
 import { numberInputProps, sanitizeNumberInput } from "@/ee/base/utils/number-input";
+export { sanitizeNumberInput };
 import { formatCurrency } from "@/ee/base/constants/currencies";
 import { snapNumber } from "@docmost/base-formula/client";
 import { useEditableTextCell } from "@/ee/base/hooks/use-editable-text-cell";
@@ -26,9 +27,9 @@ const SEPARATOR_CHARS: Record<string, { group: string; decimal: string }> = {
 };
 
 function separatorChars(style: string): { group: string; decimal: string } {
-  if (style === "local") {
+  if (style === "local" && !SEPARATOR_CHARS.local) {
     const parts = new Intl.NumberFormat().formatToParts(11111.1);
-    return {
+    SEPARATOR_CHARS.local = {
       group: parts.find((p) => p.type === "group")?.value ?? ",",
       decimal: parts.find((p) => p.type === "decimal")?.value ?? ".",
     };

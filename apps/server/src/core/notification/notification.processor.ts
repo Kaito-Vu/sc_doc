@@ -259,7 +259,7 @@ export class NotificationProcessor
     }
 
     try {
-      await this.wsService.emitCommentEvent(spaceId, pageId, {
+      await this.wsService.emitPageEvent(spaceId, pageId, {
         operation: 'verificationUpdated',
         pageId,
       });

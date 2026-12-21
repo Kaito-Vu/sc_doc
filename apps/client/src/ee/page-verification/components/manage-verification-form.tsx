@@ -153,7 +153,7 @@ function ExpiringManageContent({ pageId, info, onClose }: ManageContentProps) {
   const existingVerifierIds = info.verifiers?.map((v) => v.id) ?? [];
 
   const handleVerify = () => {
-    verifyMutation.mutate(pageId, {
+    verifyMutation.mutate({ pageId, reviewRevision: undefined }, {
       onSuccess: () => {
         setConfirmed(false);
         onClose();

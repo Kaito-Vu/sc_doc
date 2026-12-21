@@ -100,7 +100,7 @@ export class CommentResolveService {
       includeResolvedBy: true,
     });
 
-    this.wsService.emitCommentEvent(page.spaceId, page.id, {
+    this.wsService.emitPageEvent(page.spaceId, page.id, {
       operation: 'commentUpdated',
       pageId: page.id,
       comment: updated,

@@ -16,6 +16,7 @@ export enum EventName {
   SPACE_MEMBER_REMOVED = 'space.member_removed',
 
   USER_PASSWORD_RESET = 'user.password.reset',
+  USER_PROFILE_CHANGED = 'user.profile.changed',
 
   WORKSPACE_CREATED = 'workspace.created',
   WORKSPACE_UPDATED = 'workspace.updated',

@@ -42,7 +42,11 @@ export class TokenService {
     return this.jwtService.sign(payload);
   }
 
-  async generateCollabToken(user: User, workspaceId: string): Promise<string> {
+  async generateCollabToken(
+    user: User,
+    workspaceId: string,
+    sessionId?: string,
+  ): Promise<string> {
     if (isUserDisabled(user)) {
       throw new ForbiddenException();
     }
@@ -51,6 +55,7 @@ export class TokenService {
       sub: user.id,
       workspaceId,
       type: JwtType.COLLAB,
+      sessionId,
     };
     const expiresIn = '24h';
     return this.jwtService.sign(payload, { expiresIn });
@@ -130,8 +135,10 @@ export class TokenService {
   async generatePdfRenderToken(
     pageId: string,
     workspaceId: string,
+    userId: string,
   ): Promise<string> {
     const payload: JwtPdfRenderPayload = {
+      sub: userId,
       pageId,
       workspaceId,
       type: JwtType.PDF_RENDER,
@@ -142,8 +149,10 @@ export class TokenService {
   async generatePdfExportDownloadToken(
     fileTaskId: string,
     workspaceId: string,
+    userId: string,
   ): Promise<string> {
     const payload: JwtPdfExportDownloadPayload = {
+      sub: userId,
       fileTaskId,
       workspaceId,
       type: JwtType.PDF_EXPORT_DOWNLOAD,

@@ -65,10 +65,12 @@ export class PdfExportController {
     const downloadToken = await this.tokenService.generatePdfExportDownloadToken(
       fileTaskId,
       workspace.id,
+      user.id,
     );
     const renderToken = await this.tokenService.generatePdfRenderToken(
       page.id,
       workspace.id,
+      user.id,
     );
     return { fileTaskId, downloadToken, renderToken };
   }

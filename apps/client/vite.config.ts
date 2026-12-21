@@ -19,6 +19,9 @@ export default defineConfig(({ mode }) => {
     AI_VECTOR_DRIVER,
     BETA_PUBLIC_SPACES,
     BETA_BASE_FORMS,
+    BETA_HTML_BLOCKS,
+    DISABLE_HTML_BLOCKS,
+    HTML_BLOCKS_SANDBOX,
     UNSPLASH_ACCESS_KEY,
     DISABLE_LINK_PREVIEWS,
   } = loadEnv(mode, envPath, "");
@@ -39,6 +42,9 @@ export default defineConfig(({ mode }) => {
         AI_VECTOR_DRIVER,
         BETA_PUBLIC_SPACES,
         BETA_BASE_FORMS,
+        BETA_HTML_BLOCKS,
+        DISABLE_HTML_BLOCKS,
+        HTML_BLOCKS_SANDBOX,
         UNSPLASH_ENABLED: UNSPLASH_ACCESS_KEY?.trim() ? "true" : undefined,
         DISABLE_LINK_PREVIEWS,
       },
@@ -82,6 +88,8 @@ export default defineConfig(({ mode }) => {
           target: APP_URL,
           changeOrigin: false,
         },
+        "/mcp": { target: APP_URL, changeOrigin: false },
+        "/.well-known/oauth-": { target: APP_URL, changeOrigin: false },
         "/socket.io": {
           target: APP_URL,
           ws: true,

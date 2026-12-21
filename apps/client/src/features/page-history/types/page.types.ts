@@ -1,7 +1,13 @@
-interface IPageHistoryUser {
+export interface IPageHistoryUser {
   id: string;
   name: string;
   avatarUrl: string;
+}
+
+export interface IPageHistoryAttribution {
+  userId: string;
+  source: "editor" | "docmost_ai" | "mcp";
+  client?: "claude" | "chatgpt" | "cursor" | "vscode";
 }
 
 export interface IPageHistory {
@@ -18,7 +24,8 @@ export interface IPageHistory {
   workspaceId: string;
   createdAt: string;
   updatedAt: string;
-  lastUpdatedBy: IPageHistoryUser;
+  lastUpdatedBy: IPageHistoryUser | null;
   contributors?: IPageHistoryUser[];
   isCurrent?: boolean;
+  attributions?: IPageHistoryAttribution[] | null;
 }

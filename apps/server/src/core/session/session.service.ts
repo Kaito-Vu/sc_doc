@@ -18,6 +18,7 @@ import {
 } from '../../integrations/audit/audit.service';
 import { CoreHooks } from '../plugins/plugin-hooks';
 import { runHook } from '../plugins/run-hook';
+import { CollabAccessService } from '../../collaboration/services/collab-access.service';
 
 const MAX_SESSIONS_PER_USER = 25;
 const RETENTION_DAYS = 7;
@@ -33,6 +34,7 @@ export class SessionService {
     private readonly cls: ClsService,
     private readonly wsService: WsService,
     @Inject(AUDIT_SERVICE) private readonly auditService: IAuditService,
+    private readonly collabAccessService: CollabAccessService,
   ) {}
 
   @Interval('session-cleanup', 24 * 60 * 60 * 1000)
@@ -113,6 +115,7 @@ export class SessionService {
     );
     if (revoked) {
       this.wsService.disconnectSession(sessionId);
+      await this.collabAccessService.recheckAccess({ userIds: [userId] });
     }
 
     this.auditService.log({
@@ -140,6 +143,7 @@ export class SessionService {
       resourceType: AuditResource.SESSION,
       metadata: { currentSessionId },
     });
+    await this.collabAccessService.recheckAccess({ userIds: [userId] });
   }
 
   private parseDeviceName(userAgent: string | null): string | null {

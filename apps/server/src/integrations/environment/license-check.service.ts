@@ -27,6 +27,12 @@ export class LicenseCheckService {
     return ALL_EE_FEATURES;
   }
 
+  resolvePublicFeatures(licenseKey: string, plan: string): string[] {
+    return this.resolveFeatures(licenseKey, plan).filter(
+      (feature) => feature !== Feature.PAGE_PROPERTIES,
+    );
+  }
+
   resolveTier(_licenseKey: string, _plan: string): string {
     return 'enterprise';
   }

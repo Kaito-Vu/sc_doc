@@ -19,8 +19,8 @@ export function PageTitleLabels({ pageId, canEdit }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { data } = usePageLabelsQuery(pageId);
-  const addMutation = useAddLabelsMutation(pageId);
-  const removeMutation = useRemoveLabelMutation(pageId);
+  const addMutation = useAddLabelsMutation();
+  const removeMutation = useRemoveLabelMutation();
   const labels = data?.items ?? [];
 
   if (!canEdit && labels.length === 0) return null;
