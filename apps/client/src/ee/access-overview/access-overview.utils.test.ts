@@ -12,6 +12,12 @@ describe("formatAccessRoute", () => {
     expect(formatAccessRoute({ isDirect: true, groups: [] }, t)).toBe("Direct");
   });
 
+  it("labels implicit access as workspace admin", () => {
+    expect(formatAccessRoute({ isDirect: false, groups: [] }, t)).toBe(
+      "Workspace admin",
+    );
+  });
+
   it("names the groups when access is not direct", () => {
     expect(
       formatAccessRoute({ isDirect: false, groups: [engineering] }, t),

@@ -6,7 +6,7 @@ export function formatAccessRoute(
   t: TFunction,
 ): string {
   if (space.groups.length === 0) {
-    return t("Direct");
+    return space.isDirect ? t("Direct") : t("Workspace admin");
   }
   const groups = space.groups.map((group) => group.name).join(", ");
   return space.isDirect

@@ -11,6 +11,7 @@ import { ScimModule } from './scim/scim.module';
 import { PageVerificationModule } from './page-verification/page-verification.module';
 import { PersonalSpaceModule } from './personal-space/personal-space.module';
 import { StatisticsModule } from './statistics/statistics.module';
+import { AccessOverviewModule } from './access-overview/access-overview.module';
 import { PresenceModule } from './presence/presence.module';
 import { SsoModule } from './sso/sso.module';
 import { SsoAuthModule } from './sso-auth/sso-auth.module';
@@ -60,6 +61,7 @@ import { UserProfileExtrasModule } from './user-profile-extras/user-profile-extr
     PageVerificationModule,
     PersonalSpaceModule,
     StatisticsModule,
+    AccessOverviewModule,
     PresenceModule,
     SsoModule,
     SsoAuthModule,
