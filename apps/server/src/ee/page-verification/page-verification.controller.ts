@@ -11,6 +11,7 @@ import { AuthUser } from '../../common/decorators/auth-user.decorator';
 import { AuthWorkspace } from '../../common/decorators/auth-workspace.decorator';
 import { User, Workspace } from '@docmost/db/types/entity.types';
 import { PageVerificationService } from './page-verification.service';
+import { PageVerificationChangesService } from './page-verification-changes.service';
 import { RequireFeature } from '../common/decorators/require-feature.decorator';
 import { Feature } from '../../common/features';
 import { PageIdDto } from '../../core/page/dto/page.dto';
@@ -20,6 +21,7 @@ import {
   RejectReviewDto,
   SetupVerificationDto,
   UpdateVerificationDto,
+  VerifyDto,
 } from './dto/page-verification.dto';
 
 @UseGuards(JwtAuthGuard)
@@ -27,7 +29,22 @@ import {
 export class PageVerificationController {
   constructor(
     private readonly pageVerificationService: PageVerificationService,
+    private readonly changesService: PageVerificationChangesService,
   ) {}
+
+  @HttpCode(HttpStatus.OK)
+  @Post('verification-revision')
+  @RequireFeature(Feature.PAGE_VERIFICATION)
+  async revision(@Body() body: PageIdDto, @AuthUser() user: User) {
+    return this.changesService.getRevision(body.pageId, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('verification-changes')
+  @RequireFeature(Feature.PAGE_VERIFICATION)
+  async changes(@Body() body: PageIdDto, @AuthUser() user: User) {
+    return this.changesService.getChanges(body.pageId, user);
+  }
 
   @HttpCode(HttpStatus.OK)
   @Post('verification-info')
@@ -44,6 +61,11 @@ export class PageVerificationController {
     @AuthUser() user: User,
     @AuthWorkspace() workspace: Workspace,
   ) {
+    await this.changesService.assertFresh(
+      body.pageId,
+      body.reviewRevision,
+      user,
+    );
     await this.pageVerificationService.setup(body, user, workspace.id);
   }
 
@@ -67,8 +89,14 @@ export class PageVerificationController {
   @HttpCode(HttpStatus.OK)
   @Post('verify')
   @RequireFeature(Feature.PAGE_VERIFICATION)
-  async verify(@Body() body: PageIdDto, @AuthUser() user: User) {
+  async verify(@Body() body: VerifyDto, @AuthUser() user: User) {
+    await this.changesService.assertFresh(
+      body.pageId,
+      body.reviewRevision,
+      user,
+    );
     await this.pageVerificationService.verify(body.pageId, user);
+    await this.changesService.recordBaseline(body.pageId, 'verified', user);
   }
 
   @HttpCode(HttpStatus.OK)
@@ -136,6 +164,7 @@ export class PageVerificationController {
     @AuthUser() user: User,
   ) {
     await this.pageVerificationService.approve(body.pageId, user);
+    await this.changesService.recordBaseline(body.pageId, 'verified', user);
   }
 
   @HttpCode(HttpStatus.OK)
@@ -146,6 +175,7 @@ export class PageVerificationController {
     @AuthUser() user: User,
   ) {
     await this.pageVerificationService.reject(body, user);
+    await this.changesService.recordBaseline(body.pageId, 'rejected', user);
   }
 
   @HttpCode(HttpStatus.OK)

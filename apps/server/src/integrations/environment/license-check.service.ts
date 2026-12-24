@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { Feature } from '../../common/features';
 
-const ALL_EE_FEATURES = Object.values(Feature);
+// Page Properties needs a server module this fork does not ship.
+const ALL_EE_FEATURES = Object.values(Feature).filter(
+  (feature) => feature !== Feature.PAGE_PROPERTIES,
+);
 
 @Injectable()
 export class LicenseCheckService {

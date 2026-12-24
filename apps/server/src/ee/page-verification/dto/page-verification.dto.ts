@@ -24,6 +24,13 @@ export const VERIFICATION_TYPES = ['expiring', 'qms'] as const;
 export const VERIFICATION_MODES = ['period', 'fixed', 'indefinite'] as const;
 export const PERIOD_UNITS = ['day', 'week', 'month', 'year'] as const;
 
+export class VerifyDto extends PageIdDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  reviewRevision?: string;
+}
+
 export class UpdateVerificationDto extends PageIdDto {
   @IsOptional()
   @IsIn(VERIFICATION_MODES)
@@ -54,6 +61,11 @@ export class SetupVerificationDto extends UpdateVerificationDto {
   @IsOptional()
   @IsIn(VERIFICATION_TYPES)
   type?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  reviewRevision?: string;
 
   @IsArray()
   @ArrayMinSize(1)

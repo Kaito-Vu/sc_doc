@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { PageVerificationService } from './page-verification.service';
 import { PageVerificationController } from './page-verification.controller';
 import { PageVerificationRepo } from './page-verification.repo';
+import { PageVerificationChangesService } from './page-verification-changes.service';
+import { CollaborationModule } from '../../collaboration/collaboration.module';
 import { PageVerificationSchedulerService } from './page-verification-scheduler.service';
 import { PageContentUpdatedListener } from './page-content-updated.listener';
 import { ReviewNotificationService } from './review-notification.service';
@@ -11,10 +13,17 @@ import { NotificationModule } from '../../core/notification/notification.module'
 import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
-  imports: [PageAccessModule, QueueModule, NotificationModule, NotificationsModule],
+  imports: [
+    CollaborationModule,
+    PageAccessModule,
+    QueueModule,
+    NotificationModule,
+    NotificationsModule,
+  ],
   providers: [
     PageVerificationService,
     PageVerificationRepo,
+    PageVerificationChangesService,
     PageVerificationSchedulerService,
     PageContentUpdatedListener,
     ReviewNotificationService,

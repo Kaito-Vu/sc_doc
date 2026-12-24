@@ -32,6 +32,8 @@ describe('mapVerificationInfo', () => {
       requestedBy: null,
       rejectedAt: null,
       rejectedBy: null,
+      verifiedHistoryId: null,
+      rejectedHistoryId: null,
       verifiers: [{ id: 'u1', name: 'A', email: 'a@x', avatarUrl: null }],
       permissions: {
         canVerify: true,

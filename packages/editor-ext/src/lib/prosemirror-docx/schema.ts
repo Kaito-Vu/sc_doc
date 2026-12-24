@@ -5,6 +5,7 @@ import {
   ExternalHyperlink,
   FootnoteReferenceRun,
   HeadingLevel,
+  type ParagraphChild,
   Paragraph,
   ShadingType,
   TextRun,
@@ -134,7 +135,7 @@ const renderMicrosoftFile: NodeSerializerAsync[string] = (state, node) => {
 
 // Word's checkbox content control. docx's CheckBox writes the glyph as a w:sym, which other
 // readers misdraw, so it goes in as text the way Word writes it.
-function createCheckBox(checked: boolean) {
+function createCheckBox(checked: boolean): ParagraphChild {
   return new BuilderElement({
     name: 'w:sdt',
     children: [
@@ -144,7 +145,7 @@ function createCheckBox(checked: boolean) {
         children: [new TextRun({ text: checked ? '☒' : '☐', font: 'MS Gothic' })],
       }),
     ],
-  });
+  }) as ParagraphChild;
 }
 
 export const defaultAsyncNodes: NodeSerializerAsync = {

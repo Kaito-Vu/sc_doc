@@ -13,6 +13,8 @@ type Detail = {
   rejectedAt?: Date | null;
   rejectedBy?: unknown;
   rejectionComment: string | null;
+  verifiedHistoryId?: string | null;
+  rejectedHistoryId?: string | null;
 };
 
 type Verifier = {
@@ -45,6 +47,9 @@ export function mapVerificationInfo(
     rejectedAt: detail.rejectedAt?.toISOString() ?? null,
     rejectedBy: detail.rejectedBy ?? null,
     rejectionComment: detail.rejectionComment,
+    // the client offers "review changes" only when a baseline exists
+    verifiedHistoryId: detail.verifiedHistoryId ?? null,
+    rejectedHistoryId: detail.rejectedHistoryId ?? null,
     verifiers: verifiers.map((v) => ({
       id: v.id,
       name: v.name,
