@@ -28,8 +28,6 @@ export default function AccountSettings() {
 
       <AccountMfaSection />
 
-      <Divider my="lg" />
-
       <SessionList />
     </>
   );

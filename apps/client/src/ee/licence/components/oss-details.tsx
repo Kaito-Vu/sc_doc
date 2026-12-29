@@ -1,35 +1,126 @@
-import { Anchor, Group, List, Stack, Table, Text, ThemeIcon } from "@mantine/core";
-import { IconCheck } from "@tabler/icons-react";
-import { Trans, useTranslation } from "react-i18next";
+import {
+  Button,
+  Card,
+  Group,
+  List,
+  SimpleGrid,
+  Stack,
+  Table,
+  Text,
+  ThemeIcon,
+  Title,
+} from "@mantine/core";
+import { useTranslation } from "react-i18next";
+import { IconCheck, IconExternalLink } from "@tabler/icons-react";
+import { UpgradeBadge } from "@/ee/components/upgrade-badge";
+import { isBetaBaseForms } from "@/lib/config";
 
-const enterpriseFeatures = [
-  "AI Integration (Chat, Search & Assistant)",
-  "MCP Support",
-  "SSO (SAML, OIDC, LDAP)",
-  "SCIM Provisioning",
-  "Multi-factor Authentication (2FA)",
-  "Page-level Permissions",
-  "Page Verification & Approval Workflow",
-  "Audit Logs",
-  "Enterprise Controls",
-  "API Keys",
-  "Advanced Search Engine Support",
-  "Full-text Search in Attachments (PDF, DOCX)",
-  "Resolve Comments",
-  "Confluence Import",
-  "PDF & DOCX Import",
-  "Bases",
-  "Kanban",
-  "Templates",
-  "Personal Spaces",
-  "Announcements",
+const paidFeatures: {
+  name: string;
+  enterpriseOnly?: boolean;
+  contactSales?: boolean;
+}[] = [
+  { name: "AI Integration (Chat, Search & Assistant)" },
+  { name: "MCP Support" },
+  { name: "SSO (SAML, OIDC, LDAP)" },
+  { name: "Multi-factor Authentication (2FA)" },
+  { name: "Page-level Permissions" },
+  { name: "API Keys" },
+  { name: "Advanced Search Engine Support" },
+  { name: "Full-text Search in Attachments (PDF, DOCX)" },
+  { name: "Confluence, PDF & DOCX Import" },
+  { name: "Bases, Kanban & Calendar" },
+  { name: "Timeline View" },
+  ...(isBetaBaseForms() ? [{ name: "Forms" }] : []),
+  { name: "Page Properties" },
+  { name: "Page & Space Analytics" },
+  { name: "Templates" },
+  { name: "Personal Spaces" },
+  { name: "Announcements" },
+  { name: "Disable Public Sharing" },
+  { name: "Jira & GitLab Integrations" },
+  { name: "SCIM Provisioning", enterpriseOnly: true },
+  { name: "Page Verification & Approval Workflow", enterpriseOnly: true },
+  { name: "Audit Logs & SIEM", enterpriseOnly: true },
+  { name: "Security, Export & Retention Controls", enterpriseOnly: true },
+  { name: "Workspace Analytics", enterpriseOnly: true },
+  { name: "SharePoint & Azure DevOps Integrations", enterpriseOnly: true },
+  { name: "Box & Dropbox Integrations", enterpriseOnly: true },
+  { name: "Read Confirmation*", enterpriseOnly: true },
+  {
+    name: "Advanced Confluence Migration",
+    enterpriseOnly: true,
+    contactSales: true,
+  },
+];
+
+const portalUrl = (campaign: string) =>
+  `https://customers.docmost.com/?utm_source=docmost-app&utm_medium=license-page&utm_campaign=${campaign}`;
+
+const freeLicenses: {
+  title: string;
+  description: string;
+  action: string;
+  campaign: string;
+}[] = [
+  {
+    title: "Starter",
+    description: "All Business features, free for up to 2 members.",
+    action: "Get free license",
+    campaign: "starter-license",
+  },
+  {
+    title: "Free trial",
+    description: "Try Business or Enterprise with your whole team.",
+    action: "Start free trial",
+    campaign: "trial-license",
+  },
 ];
 
 export default function OssDetails() {
   const { t } = useTranslation();
 
   return (
-    <Stack gap="lg">
+    <Stack gap="lg" mt="xl">
+      <Stack gap="sm">
+        <Title order={2} size="h5" fw={500}>
+          {t("Get a free license")}
+        </Title>
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+          {freeLicenses.map((license) => (
+            <Card key={license.title} withBorder radius="md" p="md">
+              <Text fw={500}>{t(license.title)}</Text>
+              <Text size="sm" c="dimmed" mt={4} mb="md">
+                {t(license.description)}
+              </Text>
+              <Button
+                component="a"
+                href={portalUrl(license.campaign)}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="light"
+                mt="auto"
+                rightSection={<IconExternalLink size={16} />}
+                style={{ alignSelf: "flex-start" }}
+              >
+                {t(license.action)}
+              </Button>
+            </Card>
+          ))}
+        </SimpleGrid>
+        <Text size="sm" c="dimmed">
+          {t("Purchase and manage license keys at")}{" "}
+          <a
+            href={portalUrl("manage-license")}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            customers.docmost.com
+          </a>
+          .
+        </Text>
+      </Stack>
+
       <Table.ScrollContainer minWidth={500} py="md">
         <Table variant="vertical" layout="fixed">
           <Table.Tbody>
@@ -56,60 +147,46 @@ export default function OssDetails() {
       </Table.ScrollContainer>
 
       <Stack gap="md">
-        <Text fw={500}>
-          {t("Upgrade to the Enterprise Edition to unlock:")}
-        </Text>
+        <Text fw={500}>{t("Upgrade to Business or Enterprise to unlock:")}</Text>
 
         <List
-          spacing={4}
           size="sm"
           icon={
             <ThemeIcon size={20} color={"gray"} radius="xl">
               <IconCheck size={14} />
             </ThemeIcon>
           }
+          style={{ columns: "2 16rem", columnGap: "var(--mantine-spacing-xl)" }}
+          styles={{ item: { breakInside: "avoid", paddingBlock: 2 } }}
         >
-          {enterpriseFeatures.map((feature) => (
-            <List.Item key={feature}>{t(feature)}</List.Item>
+          {paidFeatures.map((feature) => (
+            <List.Item key={feature.name}>
+              {t(feature.name)}
+              {feature.enterpriseOnly && (
+                <UpgradeBadge label="Enterprise" ml="xs" />
+              )}
+              {feature.contactSales && (
+                <>
+                  {" "}
+                  <Text span inherit style={{ whiteSpace: "nowrap" }}>
+                    ({t("Contact sales")})
+                  </Text>
+                </>
+              )}
+            </List.Item>
           ))}
         </List>
 
         <Text size="sm" c="dimmed">
-          <Trans
-            i18nKey="Get an enterprise trial key at <anchor>customers.docmost.com</anchor>."
-            components={{
-              anchor: (
-                <Anchor
-                  href="https://customers.docmost.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                />
-              ),
-            }}
-          />
-        </Text>
-
-        <Text size="sm" c="dimmed">
-          <Trans
-            i18nKey="Visit <anchor>docmost.com/pricing</anchor> to purchase an enterprise license."
-            components={{
-              anchor: (
-                <Anchor
-                  href="https://docmost.com/pricing"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                />
-              ),
-            }}
-          />
-        </Text>
-        <Text size="sm" c="dimmed">
-          <Trans
-            i18nKey="For inquiries, contact <anchor>sales@docmost.com</anchor>"
-            components={{
-              anchor: <Anchor href="mailto:sales@docmost.com" />,
-            }}
-          />
+          {t("Compare editions at")}{" "}
+          <a
+            href="https://docmost.com/pricing"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            docmost.com/pricing
+          </a>
+          , {t("or contact")} <a href="mailto:sales@docmost.com">sales@docmost.com</a>.
         </Text>
       </Stack>
     </Stack>

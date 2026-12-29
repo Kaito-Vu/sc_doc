@@ -5,7 +5,8 @@ import useCurrentUser from "@/features/user/hooks/use-current-user";
 // Provider-synced users (SSO/SCIM/LDAP) have no local password to change.
 export default function LocalPasswordSection() {
   const { data } = useCurrentUser();
-  if (!data || data.user?.hasGeneratedPassword) return null;
+  if (!data || data.user?.hasGeneratedPassword || data.workspace?.enforceSso)
+    return null;
   return (
     <>
       <ChangePassword />

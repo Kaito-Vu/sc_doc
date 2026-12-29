@@ -33,7 +33,11 @@ function markAutoAttempt(): void {
   }
 }
 
-export default function SsoLogin() {
+type SsoLoginProps = {
+  invitationToken?: string;
+};
+
+export default function SsoLogin({ invitationToken }: SsoLoginProps) {
   const { t } = useTranslation();
   const { data, isLoading } = useWorkspacePublicDataQuery();
   const { data: currentUser } = useCurrentUser();
@@ -53,6 +57,7 @@ export default function SsoLogin() {
         type: provider.type,
         workspaceId: data.id,
         redirect: getRedirectParam() ?? undefined,
+        invitationToken,
       });
     }
   };
@@ -86,8 +91,9 @@ export default function SsoLogin() {
       type: onlyProvider.type,
       workspaceId: data.id,
       redirect: getRedirectParam() ?? undefined,
+      invitationToken,
     });
-  }, [data, currentUser]);
+  }, [data, currentUser, invitationToken]);
 
   if (!data?.authProviders || data?.authProviders?.length === 0) {
     return null;

@@ -44,6 +44,7 @@ import {
 } from './utils';
 import { toDocxColor } from './color';
 import { formatAutoNumber, tableWidth } from '../../ee/table-auto-number';
+import { parseCellSpan } from '../table/utils/cell-span';
 import { IFootnotes, INumbering, Mutable, SectionConfig, SerializationState } from './types';
 
 // This is duplicated from @curvenote/schema
@@ -788,6 +789,9 @@ export class DocxSerializerStateAsync {
     });
   }
 
+  // docx adds a cell for every row a merged cell covers
+  mergedRowsLeft = 50_000;
+
   async table(
     node: Node,
     opts: {
@@ -829,8 +833,13 @@ export class DocxSerializerStateAsync {
           children: this.children,
           width: tableWidth(node, cellWidths[rowIndex][cellIndex]),
         };
-        const colspan = cell.attrs.colspan ?? 1;
-        const rowspan = cell.attrs.rowspan ?? 1;
+        const colspan = parseCellSpan('colspan', cell.attrs.colspan);
+        const rowspan = globalThis.Math.min(
+          parseCellSpan('rowspan', cell.attrs.rowspan),
+          node.childCount - rowIndex,
+          this.mergedRowsLeft + 1,
+        );
+        this.mergedRowsLeft -= rowspan - 1;
         if (colspan > 1) tableCellOpts.columnSpan = colspan;
         if (rowspan > 1) tableCellOpts.rowSpan = rowspan;
         const bgFill = toDocxColor(cell.attrs.backgroundColor);
